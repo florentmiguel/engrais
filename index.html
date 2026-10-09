@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Intrants VITI Sens</title>
+<meta name="description" content="Classement des intrants de fertilisation, calcul dose et N efficace, comparatif de formulations. VITI Sens.">
+<meta name="theme-color" content="#2C5B4E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Intrants">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;font:14px/1.5 system-ui,sans-serif;-webkit-text-size-adjust:100%}
+img{max-width:100%}[hidden]{display:none!important}
+</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout : en-tête sobre, onglets Classement / Calculateur, tableau défilant + panneau de résultats en cartes */
+:root{
+  --bg:#F4F6F4; --surface:#FFFFFF; --line:#D8DED9; --fg:#1B2420; --muted:#5D6B64;
+  --accent:#2C5B4E; --accent-soft:#E2ECE8; --humus:#7A5A24; --humus-soft:#F1E8D6;
+  --ok:#2E7D4F; --warn:#A86A00; --bad:#B23A2E;
+  --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Source Sans 3",ui-sans-serif,system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121815; --surface:#1A221E; --line:#2D3833; --fg:#E4EAE6; --muted:#97A59E;
+  --accent:#7FB8A5; --accent-soft:#213430; --humus:#D2AE6B; --humus-soft:#33291A;
+  --ok:#6FC08F; --warn:#E0A84A; --bad:#E57A6D; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121815; --surface:#1A221E; --line:#2D3833; --fg:#E4EAE6; --muted:#97A59E;
+  --accent:#7FB8A5; --accent-soft:#213430; --humus:#D2AE6B; --humus-soft:#33291A;
+  --ok:#6FC08F; --warn:#E0A84A; --bad:#E57A6D; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:16px;padding-block:20px 48px;display:flex;flex-direction:column;gap:20px}
+header h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.5rem,4vw,2.2rem);margin:0;text-wrap:balance;letter-spacing:-.01em}
+header p{margin:.35rem 0 0;color:var(--muted);max-width:70ch}
+.eyebrow{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{font:600 .95rem var(--f-body);background:none;border:0;padding:10px 14px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--fg);border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chip{font:600 .82rem var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:5px 11px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+label.sort{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:.85rem;margin-left:auto}
+select,input[type=number]{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+input[type=number]{font-family:var(--f-mono);width:100%;font-variant-numeric:tabular-nums}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:980px;font-size:.88rem}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 .72rem var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--surface);position:sticky;top:0;cursor:pointer;white-space:nowrap}
+th.nosort{cursor:default}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+td .name{font-weight:600}
+td .fam{font-size:.75rem;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+.rank{font-family:var(--f-mono);color:var(--muted);width:2ch}
+.bar{position:relative;height:8px;width:110px;background:var(--humus-soft);border-radius:4px;margin-top:5px}
+.bar span{position:absolute;top:0;bottom:0;background:var(--humus);border-radius:4px}
+.dots{display:inline-flex;gap:3px;vertical-align:middle}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--accent)}
+.speed small{display:block;color:var(--muted);font-size:.75rem}
+.conf{font:600 .7rem var(--f-mono);padding:2px 6px;border-radius:4px;white-space:nowrap}
+.c-e{background:var(--accent-soft);color:var(--accent)}
+.c-v{background:var(--humus-soft);color:var(--humus)}
+.c-i{border:1px dashed var(--muted);color:var(--muted)}
+td.int{min-width:260px;max-width:360px}
+.note{font-size:.82rem;color:var(--muted);max-width:90ch}
+.note b{color:var(--fg)}
+/* calculateur */
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:820px){.calc{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel h2{font-family:var(--f-display);font-size:1.15rem;margin:0}
+.mode{display:flex;gap:6px;flex-wrap:wrap}
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 84px 32px;gap:8px;align-items:center}
+.row select{width:100%;min-width:0}
+.icon{border:1px solid var(--line);background:none;color:var(--muted);border-radius:6px;height:32px;cursor:pointer;font-size:1rem}
+.sum{font-family:var(--f-mono);font-size:.82rem}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:600 .85rem var(--f-body);border:1px solid var(--accent);color:var(--accent);background:none;padding:6px 12px;border-radius:6px;cursor:pointer}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.grid2 label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:10px}
+.kpi .l{font:600 .68rem var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.kpi .v{font:600 1.35rem var(--f-mono);font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi .u{font-size:.75rem;color:var(--muted)}
+.verdict{border-left:4px solid var(--accent);padding:10px 12px;background:var(--accent-soft);border-radius:0 8px 8px 0}
+.verdict .t{font-family:var(--f-display);font-weight:700;font-size:1.1rem}
+.verdict p{margin:.3rem 0 0}
+.flags{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.flags li{font-size:.88rem;padding-left:16px;position:relative}
+.flags li::before{content:"";position:absolute;left:0;top:.5em;width:8px;height:8px;border-radius:2px;background:var(--muted)}
+.flags li.w::before{background:var(--warn)} .flags li.b::before{background:var(--bad)} .flags li.o::before{background:var(--ok)}
+.tag{font:600 .68rem var(--f-mono);padding:1px 5px;border-radius:3px;margin-left:4px;vertical-align:1px}
+.t-p{background:var(--accent-soft);color:var(--accent)} .t-inf{background:var(--humus-soft);color:var(--humus)} .t-u{border:1px dashed var(--muted);color:var(--muted)}
+.dosebox{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.dosebox label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);width:160px}
+@media (prefers-reduced-motion:no-preference){.bar span{transition:width .2s}}
+.badge{font:600 .65rem var(--f-mono);text-transform:uppercase;letter-spacing:.05em;padding:1px 5px;border-radius:3px;background:var(--humus-soft);color:var(--humus);margin-left:6px;vertical-align:2px}
+.extra{font-size:.72rem;color:var(--muted);font-family:var(--f-mono)}
+.addbar{display:flex;gap:8px;flex-wrap:wrap}
+.addbar input[type=text]{flex:1;min-width:200px;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.btn.primary{background:var(--accent);color:var(--bg)}
+.btn:disabled{opacity:.5;cursor:default}
+.ef{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.ef label{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--muted)}
+.ef label.wide{grid-column:1/-1}
+.ef input[type=text],.ef textarea,.ef select{font:inherit;font-size:.9rem;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+.ef textarea{min-height:64px;resize:vertical}
+.status{font-size:.88rem;color:var(--muted)}
+.status.err{color:var(--bad)}
+.mylist{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.mylist li{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}
+.mylist li span{min-width:0}
+input.txt{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+#p-cmp:not([hidden]){display:flex}
+.printhead{display:none}
+.cmp th{position:static;cursor:default;white-space:normal;vertical-align:bottom}
+.cmp td:first-child,.cmp th:first-child{position:sticky;left:0;background:var(--surface);z-index:1;min-width:150px}
+.cmp tr.sec td{font:600 .68rem var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);background:var(--accent-soft)}
+.cmp td.best{color:var(--ok);font-weight:600}
+.cmp .rm{border:0;background:none;color:var(--muted);cursor:pointer;font-size:.75rem;text-decoration:underline;padding:0}
+@media print{
+  :root{--bg:#fff;--surface:#fff;--fg:#111;--muted:#444;--line:#bbb}
+  body{background:#fff;font-size:11px}
+  header,.tabs,.noprint,#p-db,#p-calc,#p-add{display:none!important}
+  #p-cmp{display:flex!important}
+  .printhead{display:block}
+  .tbl{overflow:visible;border-color:#bbb}
+  table.cmp{min-width:0!important;font-size:10px}
+  .cmp th,.cmp td{padding:3px 6px}
+  .cmp .rm{display:none}
+  .cmp td:first-child,.cmp th:first-child{position:static}
+  @page{size:A4 landscape;margin:12mm}
+}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">VITI Sens · Fertilisation organique</div>
+  <h1>Matières premières des engrais et amendements</h1>
+  <p>Intrants organiques et minéraux classés par C/N, pouvoir humigène (ISMO) et vitesse de mise à disposition, calcul du profil d'une formule, et ajout de tes propres intrants.</p>
+</header>
+
+<div class="tabs" role="tablist" style="flex-wrap:wrap">
+  <button role="tab" id="tab-db" aria-selected="true" aria-controls="p-db">Classement</button>
+  <button role="tab" id="tab-calc" aria-selected="false" aria-controls="p-calc">Analyser un engrais</button>
+  <button role="tab" id="tab-add" aria-selected="false" aria-controls="p-add">Ajouter un intrant</button>
+  <button role="tab" id="tab-cmp" aria-selected="false" aria-controls="p-cmp">Comparatif <span id="cmpCount" class="badge" hidden></span></button>
+</div>
+
+<section id="p-db" role="tabpanel" aria-labelledby="tab-db" style="display:flex;flex-direction:column;gap:14px">
+  <div class="controls" id="fams"></div>
+  <div class="controls">
+    <label class="sort" style="margin-left:0">Classer par
+      <select id="sortSel">
+        <option value="cn">C/N croissant</option>
+        <option value="ismo">Pouvoir humigène décroissant</option>
+        <option value="speed">Minéralisation la plus rapide</option>
+        <option value="n">Teneur en N décroissante</option>
+      </select>
+    </label>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr>
+      <th class="nosort">#</th><th data-k="name">Produit</th><th data-k="npk" class="nosort">N–P₂O₅–K₂O<br>% brut</th>
+      <th data-k="cn">C/N</th><th data-k="ismo">Pouvoir humigène<br>ISMO %</th>
+      <th data-k="speed">Minéralisation N</th><th class="nosort">Intérêt agronomique</th><th class="nosort">Fiabilité</th>
+    </tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+  <p class="note"><b>Lecture.</b> Teneurs sur produit brut, valeurs médianes typiques. <b>ISMO</b> : indice de stabilité de la matière organique (XP U44-162), part de la MO susceptible de rester dans le sol à moyen terme ; c'est l'indicateur normalisé qui a remplacé le coefficient isohumique K1. <b>N an 1</b> : part de l'azote total disponible pour la culture dans l'année, en conditions de sol tempéré, minéralisation estivale. La vitesse dépend fortement de la température, de l'humidité, de la granulométrie et du procédé (une corne fine minéralise deux fois plus vite qu'une corne grossière). Fiabilité : <span class="conf c-e">Établi</span> fourchettes bien documentées ; <span class="conf c-v">Variable</span> forte variabilité selon lot et procédé ; <span class="conf c-i">Incertain</span> peu de références, ordre de grandeur. Toutes ces valeurs sont des repères bibliographiques (COMIFER, ADEME, réseaux d'essais ISMO), à remplacer par l'analyse du lot dès qu'elle existe.</p>
+  <p class="note"><b>Intrants minéraux.</b> Sans carbone : C/N et ISMO sans objet. La colonne « Minéralisation » donne alors la vitesse de mise à disposition de l'élément (nitrique immédiat, ammoniacal en quelques jours, uréique après hydrolyse) et « N an 1 » le coefficient d'utilisation apparent usuel, pertes par volatilisation ou lessivage déduites. Pour P et K, la disponibilité dépend du sol : sur craie, le phosphore soluble se rétrograde vite en formes calciques peu disponibles.</p>
+</section>
+
+<section id="p-calc" role="tabpanel" aria-labelledby="tab-calc" hidden>
+<div class="calc">
+  <div class="panel">
+    <h2>Composition</h2>
+    <div class="mode">
+      <button class="chip" id="mA" aria-pressed="true">Par matières premières</button>
+      <button class="chip" id="mB" aria-pressed="false">Par analyse d'étiquette</button>
+    </div>
+
+    <div id="modeA" style="display:flex;flex-direction:column;gap:12px">
+      <p class="note" style="margin:0">Indique la part de chaque matière première (% du produit). Exemple pré-rempli : formule type « engrais organique vigne » du commerce.</p>
+      <div class="rows" id="rows"></div>
+      <div class="sum" id="sumA"></div>
+      <div class="btns">
+        <button class="btn" id="addRow">Ajouter une matière</button>
+        <select id="preset" aria-label="Exemple de formule">
+          <option value="">Charger un exemple…</option>
+          <option value="vigne">Engrais organique vigne (type 6-3-3)</option>
+          <option value="rapide">Azoté rapide de printemps</option>
+          <option value="amend">Amendement d'entretien viticole</option>
+          <option value="mixte">Organique mixte « humus + N »</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="modeB" hidden style="display:flex;flex-direction:column;gap:12px">
+      <p class="note" style="margin:0">Valeurs sur produit brut, telles qu'indiquées sur l'étiquette ou le bulletin d'analyse. Champs vides : estimés à partir du C/N (signalé dans le résultat).</p>
+      <div class="grid2">
+        <label>Matière sèche %<input type="number" id="bMS" step="0.1" value="88"></label>
+        <label>Matière organique %<input type="number" id="bMO" step="0.1" value="65"></label>
+        <label>N total %<input type="number" id="bN" step="0.1" value="5"></label>
+        <label>dont N organique %<input type="number" id="bNo" step="0.1" value="5"></label>
+        <label>P₂O₅ %<input type="number" id="bP" step="0.1" value="3"></label>
+        <label>K₂O %<input type="number" id="bK" step="0.1" value="3"></label>
+        <label>MgO %<input type="number" id="bMg" step="0.1" placeholder="0"></label>
+        <label>SO₃ %<input type="number" id="bS" step="0.1" placeholder="0"></label>
+        <label>C organique % <span style="font-size:.7rem">(si vide : MO ÷ 2)</span><input type="number" id="bC" step="0.1" placeholder="—"></label>
+        <label>ISMO % <span style="font-size:.7rem">(si connu)</span><input type="number" id="bI" step="1" placeholder="—"></label>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px">
+      <div class="mode" role="group" aria-label="Sens du calcul">
+        <button class="chip" id="dirT" aria-pressed="true">Je vise un N efficace → dose</button>
+        <button class="chip" id="dirD" aria-pressed="false">J'apporte une dose → N efficace</button>
+      </div>
+      <div class="dosebox" id="boxT">
+        <label>N efficace visé an 1 (kg/ha)<input type="number" id="target" value="25" step="1" min="0"></label>
+      </div>
+      <div class="dosebox" id="boxD" hidden>
+        <label>Dose apportée<input type="number" id="dose" value="500" step="10" min="0"></label>
+        <label>Unité<select id="doseU"><option value="kg">kg/ha</option><option value="t">t/ha</option></select></label>
+      </div>
+      <p class="note" style="margin:0">Le résultat donne l'autre grandeur et tout ce que la dose apporte à l'hectare : N total, N efficace an 1, P₂O₅, K₂O, MgO, SO₃, MO et MO stable.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px">
+      <div class="dosebox">
+        <label style="width:auto;flex:1;min-width:180px">Nom de la formulation<input type="text" id="cmpName" placeholder="Ex. Fournisseur A · Organique 6-3-3" style="font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px"></label>
+        <label style="width:120px">Prix €/t (option)<input type="number" id="cmpPrice" step="10" min="0" placeholder="—"></label>
+        <button class="btn primary" id="cmpAdd">Ajouter au comparatif</button>
+      </div>
+      <div class="status" id="cmpStatus" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="out" aria-live="polite"></div>
+</div>
+</section>
+
+<section id="p-add" role="tabpanel" aria-labelledby="tab-add" hidden>
+<div class="calc">
+  <div class="panel">
+    <h2>Nouvel intrant</h2>
+    <p class="note" style="margin:0">Saisis le nom d'une matière première ou d'un produit commercial. Deux possibilités : remplir la fiche toi-même, ou copier une demande prête à coller dans Claude (avec recherche web activée), puis coller sa réponse ici. Relis chaque valeur avant d'enregistrer. L'intrant apparaît ensuite dans le classement et dans le calculateur.</p>
+    <div class="addbar">
+      <input type="text" id="qName" placeholder="Ex. : farine de sang et d'os, Fertigrain Vigne, digestat de méthanisation…" aria-label="Nom de l'intrant">
+      <button class="btn primary" id="qGo">Copier la demande pour Claude</button>
+      <button class="btn" id="qManual">Saisie manuelle</button>
+    </div>
+    <div class="status" id="qStatus" aria-live="polite"></div>
+    <div id="pasteBox" hidden style="display:flex;flex-direction:column;gap:8px">
+      <label class="note" for="qPaste">Réponse de Claude (bloc JSON)</label>
+      <textarea id="qPaste" rows="5" style="font:.85rem var(--f-mono);color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%" placeholder='{"n": "...", "N": ...}'></textarea>
+      <div class="btns"><button class="btn primary" id="qImport">Lire la réponse</button></div>
+    </div>
+    <div id="editor" hidden></div>
+  </div>
+  <div class="panel">
+    <h2>Mes intrants</h2>
+    <ul class="mylist" id="myList"></ul>
+    <p class="note" style="margin:0">Fiches enregistrées sur cet appareil. Exporte une sauvegarde pour les retrouver sur un autre appareil.</p>
+    <div class="btns">
+      <button class="btn" id="bkExport">Exporter la sauvegarde</button>
+      <label class="btn" style="display:inline-flex;align-items:center">Importer une sauvegarde<input type="file" id="bkImport" accept="application/json,.json" hidden></label>
+    </div>
+    <div class="status" id="bkStatus" aria-live="polite"></div>
+  </div>
+</div>
+</section>
+
+<section id="p-cmp" role="tabpanel" aria-labelledby="tab-cmp" hidden style="flex-direction:column;gap:14px">
+  <div class="panel noprint">
+    <div class="grid2">
+      <label>Client<input type="text" id="cClient" class="txt" placeholder="Nom de l'exploitation"></label>
+      <label>Objet<input type="text" id="cObjet" class="txt" placeholder="Ex. fertilisation printemps 2027, parcelle Les Crayères"></label>
+      <label>Base de comparaison<select id="cBase"><option value="T">Même N efficace an 1</option><option value="D">Même dose</option></select></label>
+      <label id="cValL">N efficace visé (kg/ha)<input type="number" id="cVal" value="25" step="1" min="0"></label>
+      <label id="cUnitL" hidden>Unité<select id="cUnit"><option value="kg">kg/ha</option><option value="t">t/ha</option></select></label>
+    </div>
+    <div class="btns">
+      <button class="btn primary" id="cPrint">Imprimer / PDF client</button>
+      <button class="btn" id="cCsv">Exporter en tableur (CSV)</button>
+      <button class="btn" id="cClear" style="border-color:var(--bad);color:var(--bad)">Vider le comparatif</button>
+    </div>
+  </div>
+  <div class="printhead">
+    <div class="eyebrow">VITI Sens · Conseil viticole indépendant</div>
+    <h2 id="phTitle" style="font-family:var(--f-display);margin:.2rem 0 0">Comparatif de formulations</h2>
+    <p class="note" id="phSub" style="margin:.2rem 0 0"></p>
+  </div>
+  <div id="cmpOut"></div>
+  <p class="note">Valeurs issues de repères bibliographiques et des teneurs déclarées, à confronter aux bulletins d'analyse des lots. « N efficace an 1 » : azote disponible pour la vigne l'année de l'apport. « MO stable » : part de la matière organique susceptible de rester dans le sol (ISMO). Coûts hors épandage.</p>
+</section>
+</div>
+
+<script>
+// sp : classe de vitesse 1 (très lente / organisation) à 5 (très rapide)
+// nan : % du N total disponible l'année 1 (repère) ; null si sans azote
+// Mg = MgO %, S = SO3 %, x = autres éléments (affichage)
+const BASE=[
+ {id:"sang",n:"Sang desséché",f:"Animal",N:13,P:1,K:1,MO:80,cn:[3,4],is:[2,8],nan:75,sp:5,d:"2 à 4 semaines",c:"e",i:"Azote très rapidement disponible. Correction de carence ou relance au débourrement. Aucun effet sur le stock humique."},
+ {id:"guano",n:"Guano d'oiseaux marins",f:"Animal",N:12,P:8,K:2,MO:60,cn:[2,4],is:[5,10],nan:70,sp:5,d:"2 à 4 semaines",c:"v",i:"Azote et phosphore rapides. Composition très variable selon origine et ancienneté du gisement."},
+ {id:"plume",n:"Farine de plumes hydrolysée",f:"Animal",N:12.5,P:0.5,K:0.3,MO:85,cn:[3,4],is:[5,15],nan:60,sp:4,d:"4 à 8 semaines",c:"e",i:"Base azotée la plus courante des engrais organiques. L'hydrolyse conditionne la vitesse : non hydrolysée, la kératine est quasi inerte."},
+ {id:"poisson",n:"Farine de poisson",f:"Animal",N:9,P:7,K:1,MO:70,cn:[3.5,4.5],is:[5,12],nan:65,sp:4,d:"3 à 6 semaines",c:"v",i:"Apport N et P rapide. Coût élevé, odeur."},
+ {id:"viande",n:"Farine de viande (PAT)",f:"Animal",N:8,P:6,K:1,MO:70,cn:[4,5],is:[8,15],nan:55,sp:4,d:"4 à 8 semaines",c:"v",i:"N et P équilibrés à vitesse moyenne-rapide. Soumise au règlement sous-produits animaux (catégories, conditions d'usage)."},
+ {id:"corne",n:"Corne torréfiée broyée",f:"Animal",N:13,P:1,K:0,MO:85,cn:[3,4],is:[10,20],nan:50,sp:3,d:"6 à 12 semaines (fine) · 3 à 6 mois (grossière)",c:"v",i:"Azote à libération progressive, très dépendante de la granulométrie. Utile pour étaler la disponibilité jusqu'à la floraison."},
+ {id:"os",n:"Os dégélatinés / farine d'os",f:"Animal",N:1.5,P:28,K:0,MO:15,cn:[4,6],is:[10,20],nan:40,sp:2,d:"P : plusieurs mois, meilleur en sol acide",c:"v",i:"Source de phosphore organique. Solubilité faible en sol calcaire : intérêt limité sur craie champenoise."},
+ {id:"fientes",n:"Fientes de volailles séchées",f:"Animal",N:4,P:3.5,K:2.5,MO:60,cn:[6,9],is:[15,25],nan:50,sp:4,d:"4 à 8 semaines",c:"e",i:"NPK équilibré, rapport qualité-prix favorable. Une part du N est ammoniacale ou uréique, donc très rapide."},
+ {id:"fvolcomp",n:"Fumier de volailles composté",f:"Fumier",N:2.5,P:2.5,K:2,MO:40,cn:[8,12],is:[30,45],nan:30,sp:3,d:"2 à 4 mois",c:"v",i:"Intermédiaire engrais / amendement. Le compostage stabilise une partie de la MO et réduit la fraction rapide."},
+ {id:"fbov",n:"Fumier bovin pailleux frais",f:"Fumier",N:0.55,P:0.3,K:0.8,MO:16,cn:[15,25],is:[40,55],nan:15,sp:2,d:"Plusieurs mois, arrière-effet sur 2 à 3 ans",c:"e",i:"Amendement classique, apport K notable. Volume important et logistique lourde en vigne."},
+ {id:"fbovc",n:"Fumier bovin composté",f:"Fumier",N:0.7,P:0.4,K:1,MO:18,cn:[12,18],is:[55,70],nan:8,sp:1,d:"Lente, effet surtout humique",c:"e",i:"Bon entretien du stock humique, hygiénisé, moins de semences d'adventices. Référence pour l'entretien organique."},
+ {id:"fcheval",n:"Fumier de cheval",f:"Fumier",N:0.6,P:0.3,K:0.6,MO:25,cn:[20,30],is:[40,55],nan:10,sp:2,d:"Lente",c:"v",i:"Structurant, souvent très pailleux. Risque d'organisation de l'azote si C/N > 25."},
+ {id:"fovin",n:"Fumier ovin",f:"Fumier",N:0.8,P:0.4,K:1.2,MO:25,cn:[12,18],is:[45,60],nan:15,sp:2,d:"Moyenne à lente",c:"v",i:"Plus concentré que le fumier bovin, riche en K. Bon compromis amendement / fourniture N."},
+ {id:"vinasse",n:"Vinasse de betterave concentrée",f:"Végétal",N:3.5,P:0.3,K:7,MO:50,cn:[4,6],is:[3,10],nan:60,sp:4,d:"2 à 6 semaines",c:"e",i:"Source principale de potasse organique des formules, avec N rapide. Liquide ou incorporée aux granulés. Aucun effet humique."},
+ {id:"ricin",n:"Tourteau de ricin",f:"Végétal",N:5,P:2,K:1,MO:80,cn:[8,10],is:[15,25],nan:45,sp:3,d:"6 à 10 semaines",c:"e",i:"N à vitesse moyenne. Contient de la ricine : toxique pour animaux domestiques, attention en zones fréquentées. Effet nématicide revendiqué, non démontré à dose agronomique en vigne."},
+ {id:"colza",n:"Tourteau de colza",f:"Végétal",N:5.5,P:2.5,K:1.3,MO:85,cn:[7,8],is:[10,20],nan:50,sp:4,d:"4 à 8 semaines",c:"e",i:"N assez rapide, origine végétale. Alternative au ricin sans toxicité."},
+ {id:"soja",n:"Tourteau de soja",f:"Végétal",N:7,P:1.5,K:2,MO:85,cn:[5.5,7],is:[8,15],nan:55,sp:4,d:"3 à 6 semaines",c:"e",i:"Végétal le plus azoté. Coût élevé, concurrence avec l'alimentation animale."},
+ {id:"malt",n:"Germes et radicelles de malt",f:"Végétal",N:4,P:1.5,K:2,MO:85,cn:[9,11],is:[10,20],nan:40,sp:3,d:"6 à 10 semaines",c:"v",i:"Coproduit de malterie, N progressif. Disponibilité locale variable."},
+ {id:"luzerne",n:"Luzerne déshydratée",f:"Végétal",N:2.8,P:0.6,K:2.5,MO:85,cn:[14,17],is:[15,25],nan:25,sp:3,d:"2 à 3 mois",c:"v",i:"Apport N et K modéré et équilibré, coproduit régional (Marne). Peu concentrée pour une formule engrais."},
+ {id:"algues",n:"Algues marines (farine)",f:"Végétal",N:1.5,P:0.5,K:2.5,MO:55,cn:[12,20],is:[15,30],nan:20,sp:3,d:"Moyenne",c:"i",i:"Apport NPK faible. Les effets biostimulants (alginates, oligosaccharides, phytohormones) sont documentés en conditions contrôlées, inconstants au champ."},
+ {id:"cacao",n:"Coques de cacao",f:"Végétal",N:2.5,P:1,K:3,MO:85,cn:[18,22],is:[45,55],nan:15,sp:2,d:"Lente",c:"i",i:"Structurant riche en K, effet mixte. Teneur en théobromine : éviter en zone fréquentée par des chiens."},
+ {id:"marcf",n:"Marc de raisin frais / épuisé",f:"Viticole",N:0.8,P:0.3,K:1,MO:40,cn:[25,40],is:[45,60],nan:0,sp:1,d:"Très lente, organisation N possible",c:"v",i:"Ressource locale. Riche en lignine et pépins, décomposition lente. Non composté : risque de faim d'azote et d'acidification locale."},
+ {id:"marcc",n:"Marc de raisin composté",f:"Viticole",N:1.2,P:0.5,K:1.5,MO:35,cn:[15,20],is:[60,75],nan:5,sp:1,d:"Lente, effet humique",c:"v",i:"Bon pouvoir humigène, retour de la matière à la parcelle. Le compostage est indispensable pour lever le risque d'organisation."},
+ {id:"sarments",n:"Sarments broyés",f:"Viticole",N:0.4,P:0.1,K:0.5,MO:50,cn:[50,80],is:[35,50],nan:-10,sp:1,d:"Très lente, organise du N la 1re année",c:"v",i:"Restitution sur place, entretien de la vie du sol. Prélève de l'azote au démarrage : prévoir un complément si vigueur faible."},
+ {id:"paille",n:"Paille de céréales",f:"Végétal",N:0.5,P:0.2,K:1.2,MO:80,cn:[80,120],is:[20,35],nan:-15,sp:1,d:"C rapide, N organisé",c:"e",i:"Carbone facilement dégradable : nourrit la biomasse microbienne mais laisse peu d'humus. Forte immobilisation de N."},
+ {id:"cdv",n:"Compost de déchets verts",f:"Compost",N:1,P:0.4,K:0.9,MO:30,cn:[12,20],is:[60,75],nan:5,sp:1,d:"Lente",c:"e",i:"Amendement de référence pour remonter le taux de MO à coût modéré. Normé NF U44-051. Vérifier inertes et ETM sur bulletin."},
+ {id:"cbio",n:"Compost déchets verts + biodéchets",f:"Compost",N:1.4,P:0.6,K:1.2,MO:30,cn:[10,15],is:[50,65],nan:8,sp:2,d:"Lente à moyenne",c:"v",i:"Plus fertilisant que le compost de déchets verts seul, un peu moins stable. Qualité très dépendante de la plateforme."},
+ {id:"lombri",n:"Lombricompost",f:"Compost",N:1.5,P:1,K:1,MO:35,cn:[10,15],is:[55,70],nan:10,sp:2,d:"Moyenne à lente",c:"i",i:"MO stabilisée et fine. Effets « biologiques » souvent revendiqués, peu quantifiés au champ. Coût élevé par kg de MO stable."},
+ {id:"champi",n:"Compost de champignonnière",f:"Compost",N:0.8,P:0.6,K:1,MO:25,cn:[12,18],is:[50,65],nan:8,sp:2,d:"Lente",c:"v",i:"Amendement calcique (gypse), intéressant en sol acide, peu utile sur craie."},
+ {id:"ecorces",n:"Écorces de pin compostées",f:"Compost",N:0.5,P:0.1,K:0.3,MO:55,cn:[50,100],is:[75,90],nan:0,sp:1,d:"Très lente",c:"e",i:"Très fort pouvoir humigène, effet structurant. Pratiquement aucun apport nutritif ; acidifiant léger."},
+ {id:"brf",n:"Bois raméal fragmenté (BRF)",f:"Végétal",N:0.4,P:0.1,K:0.4,MO:45,cn:[80,150],is:[40,60],nan:-10,sp:1,d:"Très lente, organisation N",c:"i",i:"Paillage et stimulation fongique. Forte faim d'azote en incorporation. Références en vigne limitées."},
+ {id:"tourbe",n:"Tourbe blonde",f:"Autre",N:0.8,P:0.05,K:0.05,MO:90,cn:[40,60],is:[85,95],nan:0,sp:1,d:"Quasi nulle",c:"e",i:"MO très stable mais ressource non renouvelable, acidifiante. Peu justifiée en vigne."},
+ {id:"leo",n:"Léonardite / substances humiques",f:"Autre",N:1,P:0.1,K:0.3,MO:60,cn:[30,50],is:[85,95],nan:0,sp:1,d:"Quasi nulle",c:"i",i:"Utilisée à faible dose comme « activateur ». À ces doses, l'apport de MO stable est négligeable ; effets biostimulants peu démontrés au champ."},
+ // ---- minéraux
+ {id:"amn335",n:"Ammonitrate 33,5",f:"Minéral",min:1,N:33.5,P:0,K:0,MO:0,cn:null,is:null,nan:85,sp:5,d:"Moitié nitrique immédiate, moitié ammoniacale en 1 à 2 semaines",c:"e",i:"N rapide et régulier, faibles pertes par volatilisation. Acidifiant modéré. Non utilisable en AB."},
+ {id:"amn27",n:"Ammonitrate 27 (dolomitique)",f:"Minéral",min:1,N:27,P:0,K:0,Mg:4,S:0,MO:0,cn:null,is:null,nan:85,sp:5,d:"Idem ammonitrate 33,5",c:"v",i:"Moins concentré ; la charge calco-magnésienne compense une partie de l'acidification. MgO variable selon fabricant."},
+ {id:"uree",n:"Urée 46",f:"Minéral",min:1,N:46,P:0,K:0,MO:0,cn:null,is:null,nan:70,sp:4,d:"Hydrolyse en 2 à 7 jours puis ammoniacal",c:"e",i:"N le moins cher à l'unité. Sur sol calcaire et en surface sans pluie ni incorporation, les pertes par volatilisation sont fortes (souvent 10 à 30 %). Peu adaptée à la craie en épandage de surface."},
+ {id:"sol390",n:"Solution azotée 390 (N 30 %)",f:"Minéral",min:1,N:30,P:0,K:0,MO:0,cn:null,is:null,nan:75,sp:5,d:"¼ nitrique, ¼ ammoniacal, ½ uréique",c:"e",i:"Liquide, pulvérisable au sol. La fraction uréique expose aux mêmes pertes que l'urée sur sol calcaire."},
+ {id:"sa21",n:"Sulfate d'ammoniaque 21",f:"Minéral",min:1,N:21,P:0,K:0,S:60,MO:0,cn:null,is:null,nan:75,sp:4,d:"Ammoniacal : 1 à 3 semaines (nitrification)",c:"e",i:"Apporte aussi du soufre. Le plus acidifiant des engrais azotés. Sur sol calcaire, volatilisation d'ammoniac possible en surface."},
+ {id:"nca",n:"Nitrate de calcium 15,5",f:"Minéral",min:1,N:15.5,P:0,K:0,MO:0,cn:null,is:null,nan:90,sp:5,d:"Nitrique : immédiat",c:"e",x:"CaO 26",i:"Nitrique pur, non acidifiant. Sensible au lessivage. Utilisable au sol, en fertirrigation et en foliaire."},
+ {id:"kno3",n:"Nitrate de potassium 13-0-46",f:"Minéral",min:1,N:13,P:0,K:46,MO:0,cn:null,is:null,nan:90,sp:5,d:"Immédiat",c:"e",i:"N nitrique et K sans chlorure, très solubles. Surtout fertirrigation et foliaire ; coût élevé au sol."},
+ {id:"dap",n:"Phosphate diammonique 18-46-0",f:"Minéral",min:1,N:18,P:46,K:0,MO:0,cn:null,is:null,nan:75,sp:5,d:"N ammoniacal 1 à 3 semaines ; P soluble",c:"e",i:"P très soluble au départ, mais rétrogradé rapidement en sol calcaire. Libère de l'ammoniac au contact du calcaire actif."},
+ {id:"map",n:"Phosphate monoammonique 12-52-0",f:"Minéral",min:1,N:12,P:52,K:0,MO:0,cn:null,is:null,nan:80,sp:5,d:"N ammoniacal ; P soluble",c:"e",i:"Plus acide que le DAP, un peu mieux toléré en sol calcaire. Même limite de rétrogradation du P."},
+ {id:"tsp",n:"Superphosphate triple 0-45-0",f:"Minéral",min:1,N:0,P:45,K:0,MO:0,cn:null,is:null,nan:null,sp:4,d:"P soluble eau, rétrogradation en sol calcaire",c:"e",x:"CaO ≈ 18",i:"Référence pour corriger le phosphore. Sur craie, efficacité réduite dans le temps : localiser plutôt qu'épandre en plein."},
+ {id:"ssp",n:"Superphosphate simple 0-18-0",f:"Minéral",min:1,N:0,P:18,K:0,S:30,MO:0,cn:null,is:null,nan:null,sp:4,d:"P soluble eau",c:"v",x:"CaO ≈ 25",i:"Apporte P et soufre (gypse). Moins concentré, plus cher à l'unité de P."},
+ {id:"pnt",n:"Phosphate naturel tendre",f:"Minéral",min:1,N:0,P:28,K:0,MO:0,cn:null,is:null,nan:null,sp:1,d:"Ne se solubilise qu'en sol acide",c:"e",x:"CaO ≈ 45",i:"Autorisé en AB. À pH supérieur à 7, quasi aucun effet : sans intérêt sur craie champenoise."},
+ {id:"kcl",n:"Chlorure de potassium 0-0-60",f:"Minéral",min:1,N:0,P:0,K:60,MO:0,cn:null,is:null,nan:null,sp:5,d:"K soluble immédiat",c:"e",i:"K le moins cher à l'unité. Apporte des chlorures : la vigne y est modérément sensible, préférer le sulfate."},
+ {id:"k2so4",n:"Sulfate de potassium 0-0-50",f:"Minéral",min:1,N:0,P:0,K:50,S:45,MO:0,cn:null,is:null,nan:null,sp:5,d:"K soluble immédiat",c:"e",i:"K sans chlorure, avec soufre. Les formes d'origine naturelle sont utilisables en AB."},
+ {id:"kmg",n:"Sulfate double K-Mg (type Patentkali)",f:"Minéral",min:1,N:0,P:0,K:30,Mg:10,S:42,MO:0,cn:null,is:null,nan:null,sp:5,d:"Soluble immédiat",c:"e",i:"Corrige K et Mg ensemble sans dégrader le rapport K/Mg. Utile en Champagne où l'excès relatif de K est associé au dessèchement de la rafle."},
+ {id:"kies",n:"Kiesérite",f:"Minéral",min:1,N:0,P:0,K:0,Mg:25,S:50,MO:0,cn:null,is:null,nan:null,sp:4,d:"Soluble en quelques semaines",c:"e",i:"Apport de magnésium au sol. Utilisable en AB (origine naturelle)."},
+ {id:"epsom",n:"Sulfate de magnésium heptahydraté",f:"Minéral",min:1,N:0,P:0,K:0,Mg:16,S:32,MO:0,cn:null,is:null,nan:null,sp:5,d:"Immédiat (foliaire)",c:"e",i:"Pulvérisation foliaire classique contre la carence magnésienne et en prévention du dessèchement de la rafle (efficacité variable selon les essais)."},
+ {id:"bore",n:"Octaborate de sodium (bore)",f:"Minéral",min:1,N:0,P:0,K:0,MO:0,cn:null,is:null,nan:null,sp:5,d:"Immédiat (foliaire)",c:"e",x:"B 20,5",i:"Correction de carence en bore (coulure, millerandage). Marge étroite entre carence et toxicité : doses faibles."}
+];
+let USER=[];            // intrants ajoutés (db ou session)
+const ALL=()=>BASE.concat(USER);
+const FAMS=["Tous","Animal","Végétal","Viticole","Fumier","Compost","Minéral","Autre","Ajoutés"];
+const mid=a=>a?(a[0]+a[1])/2:null;
+const SPEED=["","Très lente","Lente","Moyenne","Rapide","Très rapide"];
+const CONF={e:["Établi","c-e"],v:["Variable","c-v"],i:["Incertain","c-i"]};
+let fam="Tous",sortK="cn";
+const fmt=(x,d=1)=>Number.isFinite(x)?x.toLocaleString("fr-FR",{maximumFractionDigits:d,minimumFractionDigits:d}):"—";
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function renderFams(){
+  const el=document.getElementById("fams");
+  el.innerHTML=FAMS.filter(f=>f!=="Ajoutés"||USER.length).map(f=>`<button class="chip" aria-pressed="${f===fam}" data-f="${f}">${f}</button>`).join("");
+  el.querySelectorAll("button").forEach(b=>b.onclick=()=>{fam=b.dataset.f;renderFams();renderTable();});
+}
+function extras(r){const a=[];if(r.Mg)a.push("MgO "+fmt(r.Mg,0));if(r.S)a.push("SO₃ "+fmt(r.S,0));if(r.x)a.push(esc(r.x));return a.length?`<div class="extra">${a.join(" · ")}</div>`:"";}
+function renderTable(){
+  let rows=ALL().filter(r=>fam==="Tous"||(fam==="Ajoutés"?r.user:r.f===fam));
+  const cnv=r=>r.cn?mid(r.cn):0, isv=r=>r.is?mid(r.is):-1;
+  const s={cn:(a,b)=>cnv(a)-cnv(b),ismo:(a,b)=>isv(b)-isv(a),speed:(a,b)=>b.sp-a.sp||(b.nan??0)-(a.nan??0),n:(a,b)=>b.N-a.N,name:(a,b)=>a.n.localeCompare(b.n)};
+  rows.sort(s[sortK]);
+  document.getElementById("tb").innerHTML=rows.map((r,i)=>`<tr>
+    <td class="rank">${i+1}</td>
+    <td><div class="name">${esc(r.n)}${r.user?'<span class="badge">ajouté</span>':""}</div><div class="fam">${esc(r.f)}${r.min?"":" · MO "+fmt(r.MO,0)+" %"}</div></td>
+    <td class="num">${fmt(r.N)} – ${fmt(r.P)} – ${fmt(r.K)}${extras(r)}</td>
+    <td class="num">${r.cn?r.cn[0]+"–"+r.cn[1]:"—"}</td>
+    <td class="num">${r.is?`${r.is[0]}–${r.is[1]}<div class="bar" aria-hidden="true"><span style="left:${r.is[0]}%;width:${Math.max(1,r.is[1]-r.is[0])}%"></span></div>`:"—"}</td>
+    <td class="speed"><span class="dots" aria-label="${SPEED[r.sp]}">${[1,2,3,4,5].map(k=>`<i class="${k<=r.sp?"on":""}"></i>`).join("")}</span> ${SPEED[r.sp]||""}
+      <small>${esc(r.d)}</small>${r.nan==null?"":`<small>N an 1 : ${r.nan<0?"négatif (organisation)":"≈ "+r.nan+" %"}</small>`}</td>
+    <td class="int">${esc(r.i)}</td>
+    <td><span class="conf ${CONF[r.c]?.[1]||"c-i"}">${CONF[r.c]?.[0]||"Incertain"}</span></td></tr>`).join("");
+}
+document.getElementById("sortSel").onchange=e=>{sortK=e.target.value;renderTable();};
+document.querySelectorAll("th[data-k]").forEach(th=>{if(th.classList.contains("nosort"))return;th.onclick=()=>{sortK=th.dataset.k;const sel=document.getElementById("sortSel");if([...sel.options].some(o=>o.value===sortK))sel.value=sortK;renderTable();};});
+
+// onglets
+const tabs=[["tab-db","p-db"],["tab-calc","p-calc"],["tab-add","p-add"],["tab-cmp","p-cmp"]];
+tabs.forEach(([t,p])=>document.getElementById(t).onclick=()=>{tabs.forEach(([t2,p2])=>{document.getElementById(t2).setAttribute("aria-selected",t2===t);document.getElementById(p2).hidden=t2!==t;});try{localStorage.setItem("tab",t)}catch(e){}});
+try{const t=localStorage.getItem("tab");if(t&&t!=="tab-db"&&document.getElementById(t))document.getElementById(t).click();}catch(e){}
+
+// ---------- calculateur ----------
+const PRESETS={
+  vigne:[["plume",30],["fientes",40],["vinasse",15],["ricin",15]],
+  rapide:[["plume",50],["sang",15],["vinasse",20],["colza",15]],
+  amend:[["cdv",60],["fbovc",30],["marcc",10]],
+  mixte:[["fientes",35],["cacao",25],["plume",15],["leo",5],["cdv",20]],
+  om:[["fientes",50],["plume",20],["amn335",10],["kmg",20]],
+  kmg:[["k2so4",50],["kies",50]]
+};
+let mode="A",rows=PRESETS.vigne.map(r=>[...r]),dir="T";
+const opts=id=>{const g={};ALL().forEach(d=>{const k=d.user?"Ajoutés":(d.min?"Minéraux":"Organiques");(g[k]=g[k]||[]).push(d);});
+  return Object.entries(g).map(([k,l])=>`<optgroup label="${k}">${l.map(d=>`<option value="${esc(d.id)}" ${d.id===id?"selected":""}>${esc(d.n)}</option>`).join("")}</optgroup>`).join("");};
+function renderRows(){
+  const el=document.getElementById("rows");
+  el.innerHTML=rows.map((r,i)=>`<div class="row">
+    <select id="mat${i}" aria-label="Matière ${i+1}">${opts(r[0])}</select>
+    <input type="number" id="pct${i}" min="0" max="100" step="1" value="${r[1]}" aria-label="Part en %">
+    <button class="icon" data-i="${i}" aria-label="Retirer">×</button></div>`).join("");
+  rows.forEach((r,i)=>{
+    document.getElementById("mat"+i).onchange=e=>{rows[i][0]=e.target.value;compute();};
+    document.getElementById("pct"+i).oninput=e=>{rows[i][1]=parseFloat(e.target.value)||0;compute();};
+  });
+  el.querySelectorAll(".icon").forEach(b=>b.onclick=()=>{rows.splice(+b.dataset.i,1);renderRows();compute();});
+}
+document.getElementById("addRow").onclick=()=>{rows.push(["cdv",10]);renderRows();compute();};
+const presetSel=document.getElementById("preset");
+presetSel.insertAdjacentHTML("beforeend",'<option value="om">Organo-minéral (organique + ammonitrate + K-Mg)</option><option value="kmg">Correction K + Mg minérale</option>');
+presetSel.onchange=e=>{if(!PRESETS[e.target.value])return;rows=PRESETS[e.target.value].map(r=>[...r]);renderRows();compute();e.target.value="";};
+function setMode(m){mode=m;document.getElementById("mA").setAttribute("aria-pressed",m==="A");document.getElementById("mB").setAttribute("aria-pressed",m==="B");document.getElementById("modeA").hidden=m!=="A";document.getElementById("modeB").hidden=m!=="B";compute();}
+document.getElementById("mA").onclick=()=>setMode("A");document.getElementById("mB").onclick=()=>setMode("B");
+function setDir(d){dir=d;document.getElementById("dirT").setAttribute("aria-pressed",d==="T");document.getElementById("dirD").setAttribute("aria-pressed",d==="D");document.getElementById("boxT").hidden=d!=="T";document.getElementById("boxD").hidden=d!=="D";compute();}
+document.getElementById("dirT").onclick=()=>setDir("T");document.getElementById("dirD").onclick=()=>setDir("D");
+["bMS","bMO","bN","bNo","bP","bK","bMg","bS","bC","bI","target","dose"].forEach(id=>document.getElementById(id).oninput=compute);
+document.getElementById("doseU").onchange=compute;
+
+function nanFromCN(cn){if(cn<=4)return 70;if(cn<=6)return 60;if(cn<=8)return 50;if(cn<=10)return 40;if(cn<=12)return 30;if(cn<=15)return 20;if(cn<=20)return 10;if(cn<=25)return 3;return 0;}
+function ismoFromCN(cn){if(cn<=5)return 8;if(cn<=8)return 18;if(cn<=12)return 30;if(cn<=18)return 50;if(cn<=25)return 60;return null;}
+
+function compute(){
+  let R={},src={};
+  if(mode==="A"){
+    const tot=rows.reduce((s,r)=>s+r[1],0);
+    document.getElementById("sumA").innerHTML=`Total : ${fmt(tot,0)} %`+(Math.abs(tot-100)>0.5&&tot>0?` <span style="color:var(--warn)">· les parts sont ramenées à 100 % pour le calcul</span>`:"");
+    if(tot<=0){out("<p class='note'>Ajoute au moins une matière avec une part supérieure à 0.</p>");return;}
+    let N=0,No=0,P=0,K=0,Mg=0,S=0,MO=0,C=0,Neff=0,MOs=0,fast=0,Nmin=0;
+    rows.forEach(([id,p])=>{const d=ALL().find(x=>x.id===id);if(!d)return;const w=p/tot;
+      N+=w*d.N;P+=w*d.P;K+=w*d.K;Mg+=w*(d.Mg||0);S+=w*(d.S||0);MO+=w*(d.MO||0);
+      if(d.min)Nmin+=w*d.N;else{No+=w*d.N;if(d.cn)C+=w*d.N*mid(d.cn);}
+      Neff+=w*d.N*(d.nan??0)/100;if(d.is)MOs+=w*(d.MO||0)*mid(d.is)/100;if(d.sp>=4)fast+=w*d.N;});
+    R={N,P,K,Mg,S,MO,CN:No>0?C/No:null,Neff,ismo:MO>0?MOs/MO*100:null,MOs,fastShare:N>0?fast/N:0,Nmin};
+    src={cn:"inf",ismo:"inf",neff:"inf"};
+  }else{
+    const g=id=>parseFloat(document.getElementById(id).value);
+    const MO=g("bMO")||0,N=g("bN")||0,No=Math.min(isNaN(g("bNo"))?N:g("bNo"),N),P=g("bP")||0,K=g("bK")||0,Mg=g("bMg")||0,S=g("bS")||0;
+    const C=isNaN(g("bC"))?MO/2:g("bC");
+    const CN=No>0?C/No:null, Nmin=N-No;
+    let ismo=g("bI"),ismoSrc="p";
+    if(isNaN(ismo)){ismo=MO>0&&CN!=null?ismoFromCN(CN):null;ismoSrc="u";}
+    const Neff=(CN!=null?No*nanFromCN(CN)/100:0)+Nmin*0.85;
+    R={N,P,K,Mg,S,MO,CN,Neff,ismo,MOs:ismo!=null?MO*ismo/100:null,Nmin,fastShare:N>0?(Nmin+(CN!=null&&CN<=6?No:0))/N:0};
+    src={cn:isNaN(g("bC"))?"inf":"p",ismo:ismoSrc,neff:"u"};
+    if(N<=0&&MO<=0&&P+K+Mg<=0){out("<p class='note'>Renseigne au moins une teneur.</p>");return;}
+  }
+  render(R,src);
+}
+const TAG={p:'<span class="tag t-p">calculé</span>',inf:'<span class="tag t-inf">estimé</span>',u:'<span class="tag t-u">incertain</span>'};
+
+function classify(R){
+  const npk=R.N+R.P+R.K, CN=R.CN??0, is=R.ismo??0;
+  let type;
+  if(R.MO<5) type="Engrais minéral";
+  else if(R.N>=3||npk>=7) type=(R.N>0&&R.Nmin/R.N>0.15)||(R.MO<30&&npk>=15)?"Engrais organo-minéral":"Engrais organique";
+  else if(R.MO>=20&&R.N<3&&R.P<3&&R.K<3&&npk<7&&CN>8) type="Amendement organique";
+  else type="Produit intermédiaire (ni engrais concentré, ni amendement typé)";
+  let obj,txt;
+  if(R.N<0.5&&(R.P+R.K+R.Mg)>=10){obj="Correction minérale P, K ou Mg";txt="Pas d'azote ni d'effet sur la MO. Se raisonne sur l'analyse de sol et le diagnostic pétiolaire, à positionner à l'automne ou en fin d'hiver."}
+  else if(R.MO<5&&R.N>=0.5){obj="Nutrition azotée immédiate";txt="Azote disponible en quelques jours. Usage : correction rapide, fertirrigation ou foliaire selon la forme. Sensible au lessivage et, pour les formes uréiques ou ammoniacales, à la volatilisation sur sol calcaire."}
+  else if(CN<=6&&R.fastShare>0.5){obj="Nutrition azotée rapide";txt="Effet en 2 à 6 semaines. Usage : relance au débourrement, correction de carence, jeunes vignes. Aucun effet durable sur la matière organique du sol.";}
+  else if(CN<=10&&is<35){obj="Nutrition azotée étalée";txt="Libération sur 1 à 3 mois. Usage : apport de printemps couvrant débourrement–floraison. Effet humique négligeable.";}
+  else if(CN<=15&&is<55){obj="Effet mixte : nutrition modérée + entretien";txt="Fournit un peu d'azote l'année d'apport et contribue partiellement au stock humique. Ne remplace ni un engrais ni un vrai amendement.";}
+  else if(CN<=30&&is>=55){obj="Entretien ou redressement du stock humique";txt="L'essentiel agit sur la MO du sol à moyen terme (structure, rétention, vie biologique). Fourniture d'azote faible : à compléter si la vigueur l'exige.";}
+  else if(CN>30){obj="Structurant / paillage carboné";txt="Apport de carbone avec risque de faim d'azote les premiers mois, surtout si incorporé. Plutôt en surface, ou à composter avant usage.";}
+  else {obj="Profil mixte peu marqué";txt="Les indicateurs ne dessinent pas d'objectif net. Vérifier que le prix correspond à ce qu'il apporte réellement.";}
+  return {type,obj,txt};
+}
+const doseTxt=t=>t==null?"—":(t<1?fmt(t*1000,0)+" kg/ha":fmt(t,1)+" t/ha");
+
+function render(R,src){
+  const cl=classify(R), neffKg=R.Neff*10; LAST={R,src,cl}; // kg N efficace par t
+  let doseT=null,target=null;
+  if(dir==="T"){target=parseFloat(document.getElementById("target").value)||0;doseT=neffKg>0?target/neffKg:null;}
+  else{const v=parseFloat(document.getElementById("dose").value)||0;doseT=document.getElementById("doseU").value==="t"?v:v/1000;target=neffKg*doseT;}
+  const ha=k=>doseT!=null?k*10*doseT:null; // % brut → kg/ha
+  const flags=[];
+  if(R.CN!=null&&R.CN<8&&(R.ismo??0)<25&&R.MO>=5) flags.push(["w","Produit à C/N bas : si l'étiquette ou la fiche commerciale revendique un effet « humus » ou « structure du sol », la revendication n'est pas cohérente avec la composition."]);
+  if(R.CN!=null&&R.CN>25) flags.push(["b","C/N > 25 : immobilisation d'azote probable au démarrage, à ne pas utiliser seul en vigne peu vigoureuse."]);
+  if(R.Neff<=0.1&&R.N>0) flags.push(["w","Azote quasi non disponible l'année d'apport : ne pas le compter dans le bilan azoté de la campagne."]);
+  if(dir==="T"&&neffKg<=0&&target>0) flags.push(["b","Ce produit n'apporte pas d'azote efficace : impossible de calculer une dose pour cet objectif. Passe en mode « J'apporte une dose »."]);
+  if(doseT&&doseT>3&&R.N>=3) flags.push(["w",`Dose de ${doseTxt(doseT)} pour ${fmt(target,0)} kg N efficace : produit peu efficient pour un engrais, comparer le coût par kg d'N efficace.`]);
+  if(doseT&&doseT<0.15&&doseT>0) flags.push(["o","Faible dose à l'hectare : vérifier la régularité d'épandage."]);
+  if(R.MOs!=null&&doseT&&R.MOs*10*doseT<100&&R.MO>=20) flags.push(["w","À cette dose, la MO stable apportée est trop faible (< 100 kg/ha) pour peser sur le stock humique."]);
+  if(R.Nmin>0.5) flags.push(["o",`Azote minéral : ${fmt(R.Nmin)} % du produit, disponible en quelques jours, sensible au lessivage (nitrique) ou à la volatilisation sur calcaire (uréique, ammoniacal).`]);
+  if(src.ismo==="u"&&R.MO>=5) flags.push(["","ISMO non fourni : estimé à partir du C/N, valeur indicative seulement. Demander l'ISMO au fournisseur."]);
+  if(R.ismo==null&&R.MO>=5) flags.push(["b","ISMO inconnu et non estimable : impossible de distinguer une MO labile (type paille) d'une MO très stable (type écorces). Exiger l'ISMO."]);
+  const kpi=(l,v,u)=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${u?`<div class="u">${u}</div>`:""}</div>`;
+  const resLabel=dir==="T"?`Dose pour ${fmt(target,0)} kg N efficace`:`N efficace an 1 avec ${doseTxt(doseT)}`;
+  const resVal=dir==="T"?doseTxt(doseT):(doseT?fmt(target,1)+'<span class="u"> kg/ha</span>':"—");
+  out(`
+    <h2>Profil du produit</h2>
+    <div class="verdict"><div class="eyebrow">${cl.type}</div><div class="t">${cl.obj}</div><p>${cl.txt}</p></div>
+    <div class="kpis">
+      ${kpi("C/N "+(R.CN!=null?TAG[src.cn]:""),R.CN!=null?fmt(R.CN):"—",R.CN==null?"sans carbone organique":"")}
+      ${kpi("ISMO "+(R.ismo!=null?TAG[src.ismo]:""),R.ismo!=null?fmt(R.ismo,0)+'<span class="u"> %</span>':(R.MO<5?"—":"?"))}
+      ${kpi("N–P₂O₅–K₂O",`<span style="font-size:1.05rem">${fmt(R.N)}–${fmt(R.P)}–${fmt(R.K)}</span>`,"% brut"+(R.Mg||R.S?` · MgO ${fmt(R.Mg)} · SO₃ ${fmt(R.S)}`:""))}
+      ${kpi("MO",fmt(R.MO,0)+'<span class="u"> %</span>')}
+    </div>
+    <div class="kpis">
+      ${kpi("N efficace an 1 "+TAG[src.neff],fmt(neffKg,1),`kg / t · ${R.N>0?fmt(R.Neff/R.N*100,0):"—"} % du N total`)}
+      ${kpi("MO stable",R.MOs!=null?fmt(R.MOs*10,0):(R.MO<5?"0":"?"),"kg / t de produit")}
+    </div>
+    <div class="verdict" style="border-color:var(--humus);background:var(--humus-soft)">
+      <div class="eyebrow" style="color:var(--humus)">${resLabel}</div><div class="t" style="font-family:var(--f-mono)">${resVal}</div>
+    </div>
+    <div class="tbl"><table style="min-width:0">
+      <thead><tr><th class="nosort">Apport à l'hectare${doseT?" · "+doseTxt(doseT):""}</th><th class="nosort" style="text-align:right">kg/ha</th></tr></thead>
+      <tbody>
+      ${[["N total",ha(R.N)],["dont N efficace an 1",doseT!=null?neffKg*doseT:null],["dont N minéral",R.Nmin>0?ha(R.Nmin):null],["P₂O₅",ha(R.P)],["K₂O",ha(R.K)],["MgO",R.Mg?ha(R.Mg):null],["SO₃",R.S?ha(R.S):null],["Matière organique",R.MO?ha(R.MO):null],["MO stable (humus potentiel)",R.MOs!=null&&R.MO?ha(R.MOs):null]]
+        .filter(([,v])=>v!=null).map(([l,v])=>`<tr><td>${l}</td><td class="num" style="text-align:right">${fmt(v,v<10?1:0)}</td></tr>`).join("")}
+      </tbody></table></div>
+    <ul class="flags">${flags.map(([c,t])=>`<li class="${c}">${t}</li>`).join("")}</ul>
+    <p class="note" style="margin:0"><span class="tag t-p">calculé</span> déduit directement des teneurs saisies · <span class="tag t-inf">estimé</span> moyenne pondérée des valeurs repères des matières premières · <span class="tag t-u">incertain</span> déduit du seul C/N (part minérale comptée à 85 %). Classement engrais / amendement selon les seuils usuels NF U42-001 et NF U44-051 (repères : N ≥ 3 % ou N+P+K ≥ 7 % pour un engrais ; MO ≥ 20 %, chaque élément < 3 %, N+P+K < 7 %, C/N > 8 pour un amendement), à confirmer sur le texte de norme en vigueur.</p>`);
+}
+let LAST=null;
+function out(h){if(!h.includes("Profil du produit"))LAST=null;document.getElementById("out").innerHTML=h;}
+
+// ---------- ajout d'intrants ----------
+let draft=null;
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const st=(t,err)=>{const e=document.getElementById("qStatus");e.textContent=t;e.className="status"+(err?" err":"");};
+const slug=s=>"u_"+String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48);
+const num=(v,d=0)=>{const n=parseFloat(String(v).replace(",","."));return Number.isFinite(n)?n:d;};
+const pair=(a,b)=>{const x=parseFloat(a),y=parseFloat(b);return Number.isFinite(x)&&Number.isFinite(y)?[Math.min(x,y),Math.max(x,y)]:null;};
+
+function saveUser(list){USER=list.map(d=>({...d,user:1}));if(!LS.set("vs_intrants",list.map(({user,...r})=>r)))st("Stockage local indisponible : l'ajout sera perdu à la fermeture.",1);mergeUser(list);}
+function mergeUser(list){
+  USER=list.map(d=>({...d,user:1}));
+  renderFams();renderTable();renderRows();compute();renderMy();
+}
+function renderMy(){
+  const el=document.getElementById("myList");
+  el.innerHTML=USER.length?USER.map(d=>`<li><span><b>${esc(d.n)}</b><br><span class="extra">${esc(d.f)} · ${fmt(d.N)}-${fmt(d.P)}-${fmt(d.K)} · ${d.src==="ia"?"fiche préparée par Claude":"saisie manuelle"}</span></span>
+    <span style="display:flex;gap:6px"><button class="btn" data-e="${esc(d.id)}">Modifier</button><button class="btn" data-del="${esc(d.id)}" style="border-color:var(--bad);color:var(--bad)">Supprimer</button></span></li>`).join("")
+    :`<li><span class="note">Aucun intrant ajouté. Cherche un produit à gauche : il apparaîtra ici, dans le classement et dans le calculateur.</span></li>`;
+  el.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const d=USER.find(x=>x.id===b.dataset.e);if(d)openEditor(d);});
+  el.querySelectorAll("[data-del]").forEach(b=>{let armed=false;b.onclick=async()=>{
+    if(!armed){armed=true;b.textContent="Confirmer";setTimeout(()=>{armed=false;b.textContent="Supprimer";},4000);return;}
+    const id=b.dataset.del;
+    saveUser(USER.filter(x=>x.id!==id));
+  };});
+}
+
+function openEditor(d){
+  draft=d;const ed=document.getElementById("editor");ed.hidden=false;
+  const v=(k,x)=>esc(x??"");
+  ed.innerHTML=`<div class="ef">
+    <label class="wide">Nom<input type="text" id="e_n" value="${v(0,d.n)}"></label>
+    <label>Famille<select id="e_f">${FAMS.filter(f=>f!=="Tous"&&f!=="Ajoutés").map(f=>`<option ${f===d.f?"selected":""}>${f}</option>`).join("")}</select></label>
+    <label>N % brut<input type="number" step="0.1" id="e_N" value="${v(0,d.N)}"></label>
+    <label>P₂O₅ %<input type="number" step="0.1" id="e_P" value="${v(0,d.P)}"></label>
+    <label>K₂O %<input type="number" step="0.1" id="e_K" value="${v(0,d.K)}"></label>
+    <label>MgO %<input type="number" step="0.1" id="e_Mg" value="${v(0,d.Mg)}"></label>
+    <label>SO₃ %<input type="number" step="0.1" id="e_S" value="${v(0,d.S)}"></label>
+    <label>MO % brut<input type="number" step="1" id="e_MO" value="${v(0,d.MO)}"></label>
+    <label>C/N min<input type="number" step="0.5" id="e_cn0" value="${v(0,d.cn?.[0])}"></label>
+    <label>C/N max<input type="number" step="0.5" id="e_cn1" value="${v(0,d.cn?.[1])}"></label>
+    <label>ISMO min %<input type="number" step="1" id="e_is0" value="${v(0,d.is?.[0])}"></label>
+    <label>ISMO max %<input type="number" step="1" id="e_is1" value="${v(0,d.is?.[1])}"></label>
+    <label>N efficace an 1 %<input type="number" step="1" id="e_nan" value="${v(0,d.nan)}"></label>
+    <label>Vitesse<select id="e_sp">${[1,2,3,4,5].map(k=>`<option value="${k}" ${k===d.sp?"selected":""}>${k} · ${SPEED[k]}</option>`).join("")}</select></label>
+    <label>Fiabilité<select id="e_c">${Object.entries(CONF).map(([k,[l]])=>`<option value="${k}" ${k===d.c?"selected":""}>${l}</option>`).join("")}</select></label>
+    <label class="wide">Délai de disponibilité<input type="text" id="e_d" value="${v(0,d.d)}"></label>
+    <label class="wide">Autres éléments<input type="text" id="e_x" value="${v(0,d.x)}" placeholder="Ex. CaO 26, B 0,1"></label>
+    <label class="wide">Intérêt agronomique et vigilance<textarea id="e_i">${v(0,d.i)}</textarea></label>
+    <label style="flex-direction:row;align-items:center;gap:6px" class="wide"><input type="checkbox" id="e_min" ${d.min?"checked":""}> Intrant minéral (sans carbone organique)</label>
+  </div>
+  ${d.note?`<p class="note" style="margin:0"><b>Notes de Claude :</b> ${esc(d.note)}</p>`:""}
+  <div class="btns"><button class="btn primary" id="e_save">Enregistrer dans la base</button><button class="btn" id="e_cancel">Annuler</button></div>`;
+  document.getElementById("e_cancel").onclick=()=>{ed.hidden=true;draft=null;st("");};
+  document.getElementById("e_save").onclick=saveDraft;
+}
+async function saveDraft(){
+  const g=id=>document.getElementById(id).value;
+  const name=g("e_n").trim();if(!name){st("Donne un nom à l'intrant.",1);return;}
+  const min=document.getElementById("e_min").checked;
+  const rec={n:name,f:g("e_f"),N:num(g("e_N")),P:num(g("e_P")),K:num(g("e_K")),Mg:num(g("e_Mg")),S:num(g("e_S")),
+    MO:min?0:num(g("e_MO")),cn:min?null:pair(g("e_cn0"),g("e_cn1")),is:min?null:pair(g("e_is0"),g("e_is1")),
+    nan:g("e_nan")===""?null:num(g("e_nan")),sp:num(g("e_sp"),3),c:g("e_c"),d:g("e_d"),x:g("e_x"),i:g("e_i"),min:min?1:0,
+    src:draft?.src||"manuel",note:draft?.note||"",updated:new Date().toISOString()};
+  const id=draft?.id||slug(name);rec.id=id;
+  const btn=document.getElementById("e_save");btn.disabled=true;
+  saveUser(USER.filter(x=>x.id!==id).concat([rec]));
+  st("Enregistré : "+name+".");document.getElementById("editor").hidden=true;draft=null;btn.disabled=false;
+}
+
+const PROMPT=q=>`Tu es agronome spécialiste de la fertilisation de la vigne en Champagne (sols crayeux). Donne la fiche technique de l'intrant de fertilisation suivant : « ${q} ».
+Si c'est un produit commercial, donne la composition déclarée la plus probable et cite les matières premières connues dans "note". Si tu ne connais pas ce produit ou cette matière, mets "inconnu": true et laisse les teneurs à null.
+Teneurs en % du produit BRUT. Valeurs médianes typiques de la littérature agronomique française (COMIFER, ADEME, Arvalis, ISMO selon XP U44-162). N'invente pas de précision : si une valeur est mal documentée, mets "c":"i".
+Réponds UNIQUEMENT avec un objet JSON de cette forme :
+{"inconnu":false,"n":"nom normalisé en français","f":"Animal|Végétal|Viticole|Fumier|Compost|Minéral|Autre","min":true si intrant minéral sans carbone organique sinon false,
+"N":nombre,"P":nombre (P2O5),"K":nombre (K2O),"Mg":nombre (MgO) ou 0,"S":nombre (SO3) ou 0,"MO":nombre (0 si minéral),
+"cn":[min,max] ou null si minéral,"is":[min,max] ISMO en % ou null si minéral,
+"nan":% du N total disponible l'année 1 (négatif si organisation, null si pas d'azote),"sp":1 à 5 (1 très lente, 5 très rapide),
+"d":"délai de disponibilité, une phrase courte","c":"e" (établi) | "v" (variable selon lot) | "i" (incertain),
+"x":"autres éléments notables, ex. CaO 26" ou "","i":"intérêt agronomique et points de vigilance en vigne sur sol calcaire, 2 phrases max, en français",
+"note":"ce qui est incertain dans cette fiche et ce qu'il faut vérifier sur l'étiquette ou le bulletin d'analyse, 1 à 2 phrases"}`;
+
+
+function fromJSON(r,q){
+  return {id:slug(r.n||q),n:r.n||q,f:FAMS.includes(r.f)?r.f:"Autre",min:r.min?1:0,N:num(r.N),P:num(r.P),K:num(r.K),Mg:num(r.Mg),S:num(r.S),MO:num(r.MO),
+    cn:Array.isArray(r.cn)?pair(r.cn[0],r.cn[1]):null,is:Array.isArray(r.is)?pair(r.is[0],r.is[1]):null,
+    nan:r.nan==null?null:num(r.nan),sp:Math.min(5,Math.max(1,Math.round(num(r.sp,3)))),d:r.d||"",c:["e","v","i"].includes(r.c)?r.c:"i",x:r.x||"",i:r.i||"",note:r.note||"",src:"ia"};
+}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
+document.getElementById("qManual").onclick=()=>{const q=document.getElementById("qName").value.trim();openEditor({n:q,f:"Autre",N:0,P:0,K:0,MO:0,sp:3,c:"i",src:"manuel"});st("Saisie manuelle : complète les champs depuis l'étiquette ou le bulletin d'analyse.");};
+document.getElementById("qGo").onclick=async()=>{
+  const q=document.getElementById("qName").value.trim();
+  if(!q){st("Saisis d'abord le nom d'un intrant.",1);return;}
+  const prompt=PROMPT(q)+"\nAvant de répondre, cherche la fiche technique ou l'étiquette du produit en ligne si c'est un produit commercial, et indique tes sources dans \"note\".";
+  const ok=await copyText(prompt);
+  const box=document.getElementById("pasteBox");box.hidden=false;box.style.display="flex";
+  if(ok)st("Demande copiée. Colle-la dans Claude, puis colle sa réponse ci-dessous.");
+  else{document.getElementById("qPaste").value=prompt;document.getElementById("qPaste").select();st("Copie automatique impossible : la demande est dans le cadre ci-dessous, copie-la, puis remplace-la par la réponse de Claude.",1);}
+};
+document.getElementById("qImport").onclick=()=>{
+  const raw=document.getElementById("qPaste").value;const m=raw.match(/\{[\s\S]*\}/);
+  let r=null;try{r=m?JSON.parse(m[0]):null}catch(e){}
+  if(!r){st("Je ne trouve pas de bloc JSON valide dans la réponse collée.",1);return;}
+  if(r.inconnu){st("Claude indique ne pas connaître cet intrant de façon fiable. Passe en saisie manuelle.",1);return;}
+  const d=fromJSON(r,document.getElementById("qName").value.trim());
+  if(USER.some(x=>x.id===d.id))d.id=d.id+"-"+Date.now().toString(36);
+  openEditor(d);document.getElementById("qPaste").value="";document.getElementById("pasteBox").hidden=true;
+  st("Fiche lue. Vérifie chaque valeur, puis enregistre.");
+};
+
+// ---------- fichiers ----------
+function saveFile(name,content,type){
+  const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+const today=()=>new Date().toISOString().slice(0,10);
+document.getElementById("bkExport").onclick=()=>{
+  saveFile(`viti-sens-intrants-${today()}.json`,JSON.stringify({app:"viti-sens-intrants",v:1,date:today(),intrants:USER.map(({user,...r})=>r),comparatif:CMP},null,2),"application/json");
+  document.getElementById("bkStatus").textContent="Sauvegarde exportée.";
+};
+document.getElementById("bkImport").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;const bs=document.getElementById("bkStatus");
+  try{const j=JSON.parse(await f.text());
+    const ins=Array.isArray(j.intrants)?j.intrants:[];const ids=new Set(ins.map(x=>x.id));
+    saveUser(USER.filter(x=>!ids.has(x.id)).map(({user,...r})=>r).concat(ins));
+    if(Array.isArray(j.comparatif)){const cids=new Set(j.comparatif.map(x=>x.id));CMP=CMP.filter(x=>!cids.has(x.id)).concat(j.comparatif);saveCmp();}
+    bs.textContent=`Importé : ${ins.length} intrant(s)${Array.isArray(j.comparatif)?`, ${j.comparatif.length} formulation(s)`:""}.`;
+  }catch(err){bs.textContent="Fichier illisible : choisis une sauvegarde exportée par cet outil.";}
+  e.target.value="";
+};
+
+// ---------- comparatif ----------
+let CMP=LS.get("vs_cmp",[]);
+function saveCmp(){LS.set("vs_cmp",CMP);const c=document.getElementById("cmpCount");c.hidden=!CMP.length;c.textContent=CMP.length;renderCmp();}
+document.getElementById("cmpAdd").onclick=()=>{
+  const cs=document.getElementById("cmpStatus");
+  if(!LAST){cs.textContent="Rien à ajouter : la formule est vide.";return;}
+  const name=document.getElementById("cmpName").value.trim()||("Formulation "+(CMP.length+1));
+  const price=parseFloat(document.getElementById("cmpPrice").value);
+  const compo=mode==="A"?rows.filter(r=>r[1]>0).map(([id,p])=>{const d=ALL().find(x=>x.id===id);return (d?d.n:id)+" "+fmt(p,0)+" %";}).join(", "):"Analyse d'étiquette";
+  CMP.push({id:Date.now().toString(36),name,price:Number.isFinite(price)?price:null,compo,R:LAST.R,src:LAST.src,cl:LAST.cl});
+  saveCmp();cs.textContent=`« ${name} » ajoutée au comparatif (${CMP.length}).`;
+  document.getElementById("cmpName").value="";document.getElementById("cmpPrice").value="";
+};
+const cBase=document.getElementById("cBase");
+function syncBase(){const T=cBase.value==="T";document.getElementById("cValL").firstChild.textContent=T?"N efficace visé (kg/ha)":"Dose apportée";document.getElementById("cUnitL").hidden=T;}
+cBase.onchange=()=>{syncBase();document.getElementById("cVal").value=cBase.value==="T"?25:500;renderCmp();};
+["cVal","cClient","cObjet"].forEach(id=>document.getElementById(id).oninput=()=>{renderCmp();LS.set("vs_cmpmeta",{c:document.getElementById("cClient").value,o:document.getElementById("cObjet").value});});
+document.getElementById("cUnit").onchange=renderCmp;
+document.getElementById("cClear").onclick=function(){if(this.dataset.armed){CMP=[];saveCmp();delete this.dataset.armed;this.textContent="Vider le comparatif";return;}this.dataset.armed=1;this.textContent="Confirmer : tout effacer";setTimeout(()=>{delete this.dataset.armed;this.textContent="Vider le comparatif";},4000);};
+document.getElementById("cPrint").onclick=()=>window.print();
+
+function cmpRows(){
+  const T=cBase.value==="T",v=parseFloat(document.getElementById("cVal").value)||0,u=document.getElementById("cUnit").value;
+  return CMP.map(f=>{const R=f.R,neff=R.Neff*10;
+    const dt=T?(neff>0?v/neff:null):(u==="t"?v:v/1000);
+    const ha=k=>dt!=null?k*10*dt:null, nE=dt!=null?neff*dt:null, mos=R.MOs!=null&&dt!=null?R.MOs*10*dt:null;
+    const cost=f.price!=null&&dt!=null?f.price*dt:null;
+    return {f,R,dt,nE,ha,mos,cost,ckN:cost!=null&&nE>0?cost/nE:null,ckMO:cost!=null&&mos>0?cost/mos:null};});
+}
+function cmpSpec(){
+  return [
+   ["sec","Profil"],
+   ["Type",x=>x.f.cl.type,"t"],["Objectif",x=>x.f.cl.obj,"t"],["Composition",x=>x.f.compo,"t"],
+   ["N–P₂O₅–K₂O (% brut)",x=>`${fmt(x.R.N)}–${fmt(x.R.P)}–${fmt(x.R.K)}`,"t"],
+   ["MgO / SO₃ (%)",x=>x.R.Mg||x.R.S?`${fmt(x.R.Mg)} / ${fmt(x.R.S)}`:"—","t"],
+   ["MO (% brut)",x=>x.R.MO,1,0],["C/N",x=>x.R.CN,1,1],["ISMO (%)",x=>x.R.ismo,1,0],
+   ["N efficace an 1 (% du N)",x=>x.R.N>0?x.R.Neff/x.R.N*100:null,1,0,"max"],
+   ["N efficace (kg/t)",x=>x.R.Neff*10,1,1,"max"],
+   ["sec","À l'hectare"],
+   ["Dose",x=>x.dt==null?"—":doseTxt(x.dt),"t"],
+   ["Dose (kg/ha)",x=>x.dt!=null?x.dt*1000:null,1,0,"min",1],
+   ["N total (kg/ha)",x=>x.ha(x.R.N),1,0],["N efficace an 1 (kg/ha)",x=>x.nE,1,1],
+   ["P₂O₅ (kg/ha)",x=>x.ha(x.R.P),1,0],["K₂O (kg/ha)",x=>x.ha(x.R.K),1,0],["MgO (kg/ha)",x=>x.ha(x.R.Mg||0),1,0],
+   ["MO (kg/ha)",x=>x.ha(x.R.MO),1,0],["MO stable (kg/ha)",x=>x.mos,1,0,"max"],
+   ["sec","Coût (hors épandage)"],
+   ["Prix (€/t)",x=>x.f.price,1,0],["Coût (€/ha)",x=>x.cost,1,0,"min"],
+   ["€ / kg N efficace",x=>x.ckN,1,2,"min"],["€ / kg MO stable",x=>x.ckMO,1,2,"min"]
+  ];
+}
+function renderCmp(){
+  const el=document.getElementById("cmpOut");const cl=document.getElementById("cClient").value.trim(),ob=document.getElementById("cObjet").value.trim();
+  document.getElementById("phTitle").textContent="Comparatif de formulations"+(cl?" · "+cl:"");
+  const T=cBase.value==="T",v=document.getElementById("cVal").value;
+  document.getElementById("phSub").textContent=[ob,`Base : ${T?"même N efficace an 1 ("+v+" kg/ha)":"même dose ("+v+" "+(document.getElementById("cUnit").value==="t"?"t/ha":"kg/ha")+")"}`,"Florent Miguel, VITI Sens · "+new Date().toLocaleDateString("fr-FR")].filter(Boolean).join(" · ");
+  if(!CMP.length){el.innerHTML=`<div class="panel"><p class="note" style="margin:0">Aucune formulation. Dans « Analyser un engrais », compose une formule ou saisis une étiquette, donne-lui un nom et un prix, puis « Ajouter au comparatif ». Répète pour chaque offre à comparer.</p></div>`;return;}
+  const X=cmpRows(),spec=cmpSpec();
+  const body=spec.map(r=>{
+    if(r[0]==="sec")return `<tr class="sec"><td colspan="${X.length+1}">${r[1]}</td></tr>`;
+    const [lab,fn,kind,dec,best,hide]=r;if(hide)return"";
+    const vals=X.map(fn);
+    let bi=-1;if(best&&kind!=="t"){const nums=vals.map((x,i)=>[x,i]).filter(([x])=>Number.isFinite(x)&&x>0);if(nums.length>1){nums.sort((a,b)=>best==="max"?b[0]-a[0]:a[0]-b[0]);bi=nums[0][1];}}
+    return `<tr><td>${lab}</td>${vals.map((x,i)=>`<td class="${kind==="t"?"":"num"}${i===bi?" best":""}">${kind==="t"?esc(x??"—"):(x==null||!Number.isFinite(x)?"—":fmt(x,dec))}</td>`).join("")}</tr>`;
+  }).join("");
+  el.innerHTML=`<div class="tbl"><table class="cmp" style="min-width:${180+X.length*170}px">
+    <thead><tr><th>Formulation</th>${X.map(x=>`<th>${esc(x.f.name)}<br><button class="rm" data-rm="${x.f.id}">retirer</button></th>`).join("")}</tr></thead>
+    <tbody>${body}</tbody></table></div>
+    <p class="note" style="margin:0"><span style="color:var(--ok);font-weight:600">En vert</span> : meilleure valeur de la ligne (plus d'N efficace ou de MO stable, coût le plus bas).</p>`;
+  el.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{CMP=CMP.filter(f=>f.id!==b.dataset.rm);saveCmp();});
+}
+document.getElementById("cCsv").onclick=()=>{
+  if(!CMP.length)return;const X=cmpRows(),q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const lines=[["Comparatif VITI Sens",document.getElementById("cClient").value,document.getElementById("cObjet").value,today()].map(q).join(";"),
+    ["Indicateur",...X.map(x=>x.f.name)].map(q).join(";")];
+  cmpSpec().forEach(r=>{if(r[0]==="sec"){lines.push(q(r[1]));return;}const [lab,fn,kind,dec]=r;
+    lines.push([q(lab),...X.map(x=>{const v=fn(x);return kind==="t"?q(v):(Number.isFinite(v)?String(+v.toFixed(dec??1)).replace(".",","):"");})].join(";"));});
+  saveFile(`comparatif-${(document.getElementById("cClient").value||"client").replace(/[^\w-]+/g,"_")}-${today()}.csv`,"﻿"+lines.join("\r\n"),"text/csv;charset=utf-8");
+};
+
+// ---------- démarrage ----------
+try{const m=LS.get("vs_cmpmeta",null);if(m){document.getElementById("cClient").value=m.c||"";document.getElementById("cObjet").value=m.o||"";}}catch(e){}
+USER=LS.get("vs_intrants",[]).map(d=>({...d,user:1}));
+renderFams();renderTable();renderRows();compute();renderMy();syncBase();saveCmp();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+
+</body>
+</html>

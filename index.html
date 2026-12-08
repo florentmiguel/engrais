@@ -7,8 +7,8 @@
 <meta name="description" content="Classement des intrants de fertilisation, calcul dose et N efficace, comparatif de formulations. VITI Sens.">
 <meta name="theme-color" content="#2C5B4E">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png" type="image/png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -134,6 +134,23 @@ input.txt{font:inherit;color:var(--fg);background:var(--surface);border:1px soli
 .cmp tr.sec td{font:600 .68rem var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);background:var(--accent-soft)}
 .cmp td.best{color:var(--ok);font-weight:600}
 .cmp .rm{border:0;background:none;color:var(--muted);cursor:pointer;font-size:.75rem;text-decoration:underline;padding:0}
+.sgh{grid-column:1/-1;font:600 .8rem var(--f-body);color:var(--fg);border-top:1px solid var(--line);padding-top:8px;margin-top:2px}
+.su{font-size:.7rem}
+.slab{font-size:.7rem;color:var(--humus)}
+.slv{font:600 .78rem var(--f-body);white-space:nowrap}
+.slv.l0{color:var(--warn)}.slv.l1{color:var(--ok)}.slv.l2{color:var(--bad)}
+.smeter{position:relative;height:6px;width:120px;margin-top:6px;border-radius:3px;overflow:visible}
+.smeter i{position:absolute;top:0;bottom:0}
+.smeter .m0{background:var(--humus-soft);border-radius:3px 0 0 3px}.smeter .m1{background:var(--accent-soft)}.smeter .m2{background:var(--humus-soft);border-radius:0 3px 3px 0}
+.smeter b{position:absolute;top:-3px;width:3px;height:12px;margin-left:-1.5px;background:var(--fg);border-radius:2px}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer}
+#solGrid summary{font:600 1rem var(--f-display);cursor:pointer}
+#solGrid input,#solGrid select{width:100%;max-width:110px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 7.5em}.stack td::before{content:attr(data-l);float:left;width:7em;margin-left:-7.5em;color:var(--muted);font-size:.75rem}.stack td.num{text-align:left!important}.stack td:first-child{padding-left:0;font-weight:600}.snote{display:none}}
+#p-sol:not([hidden]){display:flex}
+input.imp{border-color:var(--warn)!important;background:var(--humus-soft)!important}
+.filebtn.busy{opacity:.5;pointer-events:none}
+@media print{body.psol #p-cmp{display:none!important}body.psol #p-sol{display:block!important}body.psol #p-sol .calc{display:block}body.psol #solOut{border:0;padding:0}body.psol #solOut .btns{display:none}body.psol .tbl{overflow:visible}body.psol .smeter{display:none}body.psol .stack td::before{display:none}body.psol .stack thead{display:table-header-group}body.psol .stack tr{display:table-row}body.psol .stack td{display:table-cell;padding:3px 6px}body.psol .snote{display:none}}
 @media print{
   :root{--bg:#fff;--surface:#fff;--fg:#111;--muted:#444;--line:#bbb}
   body{background:#fff;font-size:11px}
@@ -163,6 +180,7 @@ input.txt{font:inherit;color:var(--fg);background:var(--surface);border:1px soli
   <button role="tab" id="tab-calc" aria-selected="false" aria-controls="p-calc">Analyser un engrais</button>
   <button role="tab" id="tab-add" aria-selected="false" aria-controls="p-add">Ajouter un intrant</button>
   <button role="tab" id="tab-cmp" aria-selected="false" aria-controls="p-cmp">Comparatif <span id="cmpCount" class="badge" hidden></span></button>
+  <button role="tab" id="tab-sol" aria-selected="false" aria-controls="p-sol">Analyse de sol</button>
 </div>
 
 <section id="p-db" role="tabpanel" aria-labelledby="tab-db" style="display:flex;flex-direction:column;gap:14px">
@@ -312,6 +330,44 @@ input.txt{font:inherit;color:var(--fg);background:var(--surface);border:1px soli
   <div id="cmpOut"></div>
   <p class="note">Valeurs issues de repères bibliographiques et des teneurs déclarées, à confronter aux bulletins d'analyse des lots. « N efficace an 1 » : azote disponible pour la vigne l'année de l'apport. « MO stable » : part de la matière organique susceptible de rester dans le sol (ISMO). Coûts hors épandage.</p>
 </section>
+<section id="p-sol" role="tabpanel" aria-labelledby="tab-sol" hidden style="flex-direction:column;gap:20px">
+<div class="printhead"><div class="eyebrow">VITI Sens · Conseil viticole indépendant</div></div>
+<div class="calc">
+  <div class="panel noprint">
+    <h2>Analyse</h2>
+    <div class="mode" id="solCtx" role="group" aria-label="Contexte">
+      <button class="chip" data-c="vig" aria-pressed="true">Vigne en place</button>
+      <button class="chip" data-c="pre" aria-pressed="false">Pré-plantation</button>
+      <button class="chip" data-c="pet" aria-pressed="false">Analyse pétiolaire</button>
+    </div>
+    <div class="addbar">
+      <label class="btn primary filebtn" id="solFileL">Importer un PDF ou une photo<input type="file" id="solFile" accept="application/pdf,image/*" multiple hidden></label>
+      <button class="btn" id="solDemo">Exemple</button>
+      <button class="btn" id="solClear">Vider</button>
+    </div>
+    <div class="status" id="solSt" aria-live="polite"></div>
+    <details id="solRaw" class="note" hidden><summary>Texte lu</summary><pre id="solRawT" style="white-space:pre-wrap;font-size:.75rem;max-height:240px;overflow:auto"></pre></details>
+    <div class="ef">
+      <label>Client<input type="text" id="sm_client"></label>
+      <label>Parcelle<input type="text" id="sm_parcelle"></label>
+      <label>Date<input type="text" id="sm_date"></label>
+      <label>Laboratoire<input type="text" id="sm_labo"></label>
+    </div>
+    <div class="ef" id="solForm"></div>
+    <div class="ef" id="solPar"></div>
+    <div class="btns"><button class="btn" id="solSave">Enregistrer l'analyse</button><select id="solLoad" hidden aria-label="Analyses enregistrées"></select><button class="btn" id="solDel" hidden style="border-color:var(--bad);color:var(--bad)">Effacer les analyses</button></div>
+    <p class="note" style="margin:0">Import : PDF du labo (lecture du texte) ou photo (reconnaissance de caractères), entièrement sur le téléphone ; connexion nécessaire la première fois. Unités attendues : K₂O, MgO, CaO, Na₂O et P₂O₅ en mg/kg (g/kg × 1000) ; CEC en cmol+/kg (= méq/100 g). Si le labo donne K ou Mg en méq/100 g : K₂O = méq × 471, MgO = méq × 201,5. Analyses et grille sont gardées sur cet appareil.</p>
+  </div>
+  <div class="panel" id="solOut" aria-live="polite"></div>
+</div>
+<details class="panel noprint" id="solGrid">
+  <summary>Grille de seuils (modifiable)</summary>
+  <p class="note" style="margin:0">Valeur sous le seuil bas : faible ; au-dessus du seuil haut : élevé. Les valeurs par défaut sont des repères bibliographiques généraux, pas la grille Vitisol du Comité Champagne (non publiée). Remplace-les par tes références ; elles s'appliquent au contexte affiché.</p>
+  <div class="tbl"><table style="min-width:0"><thead><tr><th class="nosort">Critère</th><th class="nosort">Seuil bas</th><th class="nosort">Seuil haut</th><th class="nosort">Fiabilité</th></tr></thead><tbody id="gridBody"></tbody></table></div>
+  <div class="btns"><button class="btn primary" id="gridSave">Enregistrer la grille</button><button class="btn" id="gridReset">Valeurs par défaut</button></div>
+  <div class="status" id="gridSt"></div>
+</details>
+</section>
 </div>
 
 <script>
@@ -408,7 +464,7 @@ document.getElementById("sortSel").onchange=e=>{sortK=e.target.value;renderTable
 document.querySelectorAll("th[data-k]").forEach(th=>{if(th.classList.contains("nosort"))return;th.onclick=()=>{sortK=th.dataset.k;const sel=document.getElementById("sortSel");if([...sel.options].some(o=>o.value===sortK))sel.value=sortK;renderTable();};});
 
 // onglets
-const tabs=[["tab-db","p-db"],["tab-calc","p-calc"],["tab-add","p-add"],["tab-cmp","p-cmp"]];
+const tabs=[["tab-db","p-db"],["tab-calc","p-calc"],["tab-add","p-add"],["tab-cmp","p-cmp"],["tab-sol","p-sol"]];
 tabs.forEach(([t,p])=>document.getElementById(t).onclick=()=>{tabs.forEach(([t2,p2])=>{document.getElementById(t2).setAttribute("aria-selected",t2===t);document.getElementById(p2).hidden=t2!==t;});try{localStorage.setItem("tab",t)}catch(e){}});
 try{const t=localStorage.getItem("tab");if(t&&t!=="tab-db"&&document.getElementById(t))document.getElementById(t).click();}catch(e){}
 
@@ -760,6 +816,292 @@ try{const m=LS.get("vs_cmpmeta",null);if(m){document.getElementById("cClient").v
 USER=LS.get("vs_intrants",[]).map(d=>({...d,user:1}));
 renderFams();renderTable();renderRows();compute();renderMy();syncBase();saveCmp();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+// ---------- analyse de sol / pétiolaire ----------
+{
+const $=id=>document.getElementById(id);
+const isN=x=>typeof x==="number"&&Number.isFinite(x);
+const S_SOIL=[
+ ["Texture",[["arg","Argile","%"],["lim","Limons","%"],["sab","Sables","%"]]],
+ ["Calcaire et pH",[["phe","pH eau",""],["phk","pH KCl",""],["cat","Calcaire total","%"],["caa","Calcaire actif","%"],["fe","Fer oxalate","mg/kg"],["ipc","IPC (si indiqué)",""]]],
+ ["Matière organique",[["mo","Matière organique","%"],["nt","Azote total","g/kg"],["cn","C/N",""]]],
+ ["Complexe d'échange",[["cec","CEC Metson","cmol+/kg"],["k","K₂O échangeable","mg/kg"],["mg","MgO échangeable","mg/kg"],["ca","CaO échangeable","mg/kg"],["na","Na₂O échangeable","mg/kg"]]],
+ ["Phosphore",[["p","P₂O₅ Olsen","mg/kg"],["pjh","P₂O₅ Joret-Hébert","mg/kg"]]],
+ ["Oligo-éléments",[["b","Bore eau chaude","mg/kg"],["cu","Cuivre EDTA","mg/kg"],["zn","Zinc EDTA","mg/kg"],["mn","Manganèse EDTA","mg/kg"]]]
+];
+const S_PET=[
+ ["Majeurs (% de matière sèche)",[["pn","Azote","%"],["pp","Phosphore","%"],["pk","Potassium","%"],["pca","Calcium","%"],["pmg","Magnésium","%"]]],
+ ["Oligo-éléments (mg/kg MS)",[["pb","Bore","mg/kg"],["pzn","Zinc","mg/kg"],["pmn","Manganèse","mg/kg"],["pfe","Fer","mg/kg"],["pcu","Cuivre","mg/kg"]]]
+];
+const L3=["Faible","Satisfaisant","Élevé"];
+const G=(l,u,lo,hi,c,n,L)=>({l,u,lo,hi,c,n,L:L||L3});
+const PETN="Repère général vigne, non spécifique à la Champagne : les normes du laboratoire priment.";
+const petSet=(s,a)=>Object.fromEntries([["pn","Azote",.5,1.1,.8,1.4],["pp","Phosphore",.1,.35,.2,.5],["pk","Potassium",1,2.5,1.2,3],["pca","Calcium",1.2,2.8,1.2,2.5],["pmg","Magnésium",.25,.8,.3,.8]]
+ .map(([k,l,a1,b1,a2,b2])=>[s+"."+k,G(l+" pétiole "+a,"% MS",s==="v"?a1:a2,s==="v"?b1:b2,"i",PETN)])
+ .concat([["pkmg","K / Mg pétiole",2,7,"Rapport des teneurs. Élevé : magnésium insuffisant face au potassium (dessèchement de la rafle).",["Mg dominant","Équilibré","K dominant"]],["pb","Bore",25,60,PETN],["pzn","Zinc",25,80,PETN],["pmn","Manganèse",25,300,PETN],["pfe","Fer",30,150,"Peu fiable : le fer du pétiole reflète mal la chlorose."],["pcu","Cuivre",4,30,"Faussé par les traitements cupriques (résidus sur l'organe)."]]
+ .map(([k,l,lo,hi,n,L])=>[s+"."+k,G(l+" "+a,k==="pkmg"?"":"mg/kg MS",lo,hi,"i",n,L)])));
+const GRID0={
+ phe:G("pH eau","",6,8.3,"e","Sur craie, 7,8 à 8,3 est courant. Sous 6 : risque de toxicité manganèse et de carence magnésienne. Au-dessus de 8,3 : vérifier le sodium.",["Acide","Neutre à calcaire","Très alcalin"]),
+ caa:G("Calcaire actif","%",5,15,"e","Avec l'IPC, gouverne le risque de chlorose ferrique et le choix du porte-greffe.",["Faible","Modéré","Élevé"]),
+ ipc:G("IPC","",10,40,"v","IPC = calcaire actif (%) × 10 000 / Fe oxalate (mg/kg)² (Juste et Pouget). À comparer aux tolérances des porte-greffes.",["Faible","Moyen","Fort pouvoir chlorosant"]),
+ mo:G("Matière organique","%",1.5,4,"i","Le niveau souhaitable dépend de l'argile. La grille Vitisol du Comité Champagne n'est pas publiée sous forme de seuils : remplace ces valeurs par les tiennes."),
+ cn:G("C/N","",8,12,"e","Au-delà de 12 à 13 : matière organique peu évoluée ou activité biologique freinée.",["Minéralisation rapide","Équilibré","Minéralisation ralentie"]),
+ cec:G("CEC","cmol+/kg",8,20,"e","Réserve de cations échangeables ; base du calcul des saturations.",["Faible","Moyenne","Élevée"]),
+ kpc:G("K / CEC","%",2,5,"v","Cible usuelle avant plantation : 3 à 4 % de la CEC. Excès : pH des moûts élevé, carence magnésienne induite."),
+ mgpc:G("Mg / CEC","%",4,10,"v","Cible usuelle avant plantation : 6 à 8 % de la CEC."),
+ km:G("K₂O / MgO","poids",1,2.5,"i","Potassium et magnésium sont antagonistes. K dominant : risque de carence en Mg et de dessèchement de la rafle.",["Mg dominant","Équilibré","K dominant"]),
+ napc:G("Na / CEC","%",-1,5,"e","Au-delà de 5 % : risque de dégradation de la structure.",["","Normal","Sodium élevé"]),
+ p:G("P₂O₅ Olsen","mg/kg",30,100,"i","La vigne est peu exigeante en phosphore (mycorhizes). Olsen est la méthode adaptée aux sols calcaires."),
+ pjh:G("P₂O₅ Joret-Hébert","mg/kg",100,250,"i","Méthode peu fiable en sol calcaire : préférer Olsen."),
+ b:G("Bore","mg/kg",.3,2,"i","Carence : coulure, millerandage. Marge étroite avant toxicité."),
+ cu:G("Cuivre EDTA","mg/kg",.5,50,"i","Accumulation par les traitements cupriques ; effet sur la vie du sol et les jeunes plantations, atténué en sol calcaire.",["Faible","Normal","Accumulation"]),
+ zn:G("Zinc EDTA","mg/kg",1,20,"i",""),
+ mn:G("Manganèse EDTA","mg/kg",1,50,"i","Peu disponible en sol calcaire ; excès possible en sol acide."),
+ ...petSet("v","(véraison)"),...petSet("f","(floraison)")
+};
+const clone=o=>JSON.parse(JSON.stringify(o));
+let GRID=clone(GRID0);
+// porte-greffes : [calcaire actif max %, IPC max] — repères classiques (Pouget, Juste)
+const PG=[["Riparia Gloire",6,5],["101-14 MGt",9,10],["3309 C",11,10],["SO4",17,30],["5 BB",20,40],["420 A",20,40],["161-49 C",25,50],["41 B",40,60],["333 EM",40,70],["Fercal",40,120]];
+const ROWS_SOIL=["phe","caa","ipc","mo","cn","cec","kpc","mgpc","km","napc","p","pjh","b","cu","zn","mn"];
+const ROWS_PET=["pn","pp","pk","pca","pmg","pkmg","pb","pzn","pmn","pfe","pcu"];
+const LABKEY={kpc:"k",mgpc:"mg",napc:"na",km:null};
+const TAGS={e:["Établi","c-e"],v:["Variable","c-v"],i:["Incertain","c-i"]};
+let ctx="vig",stade="v",vals={},lab={},labNote="",meta={client:"",parcelle:"",date:"",labo:""};
+let P={rdt:11,eP:.5,eK:2.5,eMg:.3,pg:"41 B",prof:40,dens:1.3,caill:10,tK:3.5,tMg:7};
+let lastTxt="";
+const st=(t,err)=>{const e=$("solSt");e.textContent=t;e.className="status"+(err?" err":"");};
+
+function derive(v){const d={...v};
+ if(v.cec>0){if(isN(v.k))d.kpc=v.k/471/v.cec*100;if(isN(v.mg))d.mgpc=v.mg/201.5/v.cec*100;if(isN(v.na))d.napc=v.na/310/v.cec*100;if(isN(v.ca))d.capc=v.ca/280/v.cec*100;}
+ if(isN(v.k)&&v.mg>0)d.km=v.k/v.mg;
+ if(!isN(v.ipc)&&isN(v.caa)&&v.fe>0){d.ipc=v.caa*1e4/(v.fe**2);d.ipcCalc=1;}
+ if(isN(v.pk)&&v.pmg>0)d.pkmg=v.pk/v.pmg;
+ return d;}
+const gk=k=>ROWS_PET.includes(k)?stade+"."+k:k;
+const lvl=(k,x)=>{const g=GRID[gk(k)];if(!g||!isN(x))return null;return x<g.lo?0:x>g.hi?2:1;};
+
+// ---- formulaire
+function renderForm(){
+ const groups=ctx==="pet"?S_PET:S_SOIL;
+ $("solForm").innerHTML=(ctx==="pet"?`<label>Stade de prélèvement<select id="sStade"><option value="v" ${stade==="v"?"selected":""}>Véraison</option><option value="f" ${stade==="f"?"selected":""}>Floraison</option></select></label>`:"")+
+  groups.map(([t,f])=>`<div class="wide sgh">${t}</div>`+f.map(([k,l,u])=>`<label>${l}${u?` <span class="su">${u}</span>`:""}<input type="number" step="any" data-k="${k}" class="${IMP.has(k)?"imp":""}" value="${isN(vals[k])?vals[k]:""}">${lab[k]?`<span class="slab">Labo : ${esc(lab[k])}</span>`:""}</label>`).join("")).join("");
+ $("solForm").querySelectorAll("input[data-k]").forEach(i=>i.oninput=()=>{IMP.delete(i.dataset.k);i.classList.remove("imp");const x=parseFloat(i.value.replace(",","."));if(Number.isFinite(x))vals[i.dataset.k]=x;else delete vals[i.dataset.k];renderOut();});
+ if($("sStade"))$("sStade").onchange=e=>{stade=e.target.value;renderOut();renderGrid();};
+ const par=ctx==="vig"?[["rdt","Rendement visé","t/ha raisins"],["eP","Export P₂O₅","kg/t"],["eK","Export K₂O","kg/t"],["eMg","Export MgO","kg/t"]]
+  :ctx==="pre"?[["prof","Profondeur corrigée","cm"],["dens","Densité apparente",""],["caill","Cailloux","%"],["tK","Cible K / CEC","%"],["tMg","Cible Mg / CEC","%"]]:[];
+ $("solPar").innerHTML=par.length?`<div class="wide sgh">Paramètres du conseil</div>`+par.map(([k,l,u])=>`<label>${l}${u?` <span class="su">${u}</span>`:""}<input type="number" step="any" data-p="${k}" value="${P[k]}"></label>`).join("")
+  +(ctx==="pre"?`<label class="wide">Porte-greffe envisagé<select id="sPg">${PG.map(([n])=>`<option ${n===P.pg?"selected":""}>${n}</option>`).join("")}</select></label>`:""):"";
+ $("solPar").querySelectorAll("input[data-p]").forEach(i=>i.oninput=()=>{const x=parseFloat(i.value);if(Number.isFinite(x)){P[i.dataset.p]=x;renderOut();}});
+ if($("sPg"))$("sPg").onchange=e=>{P.pg=e.target.value;renderOut();};
+ ["client","parcelle","date","labo"].forEach(k=>{const e=$("sm_"+k);e.value=meta[k]||"";e.oninput=()=>meta[k]=e.value;});
+}
+
+// ---- résultat
+function meter(k,x){const g=GRID[gk(k)];if(!g||!isN(x))return"";const lo=Math.max(g.lo,0),span=(g.hi-lo)||1,a=lo-span*.6,b=g.hi+span*.6;
+ const pc=v=>Math.max(0,Math.min(100,(v-a)/(b-a)*100));
+ return `<div class="smeter" aria-hidden="true"><i style="left:0;width:${pc(lo)}%" class="m0"></i><i style="left:${pc(lo)}%;width:${pc(g.hi)-pc(lo)}%" class="m1"></i><i style="left:${pc(g.hi)}%;right:0" class="m2"></i><b style="left:${pc(x)}%"></b></div>`;}
+function rowsHtml(d,keys){return keys.filter(k=>isN(d[k])).map(k=>{const g=GRID[gk(k)],l=lvl(k,d[k]),lk=LABKEY[k]===undefined?k:LABKEY[k];
+ let v=fmt(d[k],d[k]>=100?0:d[k]>=10?1:2)+(g.u&&g.u!=="poids"?" "+g.u:"");
+ if(k==="kpc")v+=`<div class="extra">K₂O ${fmt(d.k,0)} mg/kg</div>`;if(k==="mgpc")v+=`<div class="extra">MgO ${fmt(d.mg,0)} mg/kg</div>`;if(k==="ipc"&&d.ipcCalc)v+=`<div class="extra">calculé</div>`;
+ return `<tr><td>${esc(g.l.replace(/ \((véraison|floraison)\)$/,""))}<div class="extra snote">${esc(g.n)}</div></td><td class="num" style="text-align:right" data-l="Valeur">${v}</td>
+  <td data-l="Grille"><span class="slv l${l}">${esc(g.L[l]||"")}</span>${meter(k,d[k])}</td><td data-l="Labo">${lk&&lab[lk]?esc(lab[lk]):"—"}</td><td data-l="Seuil"><span class="conf ${TAGS[g.c][1]}">${TAGS[g.c][0]}</span></td></tr>`;}).join("");}
+const T={p:'<span class="tag t-p">calculé</span>',inf:'<span class="tag t-inf">déduit</span>',u:'<span class="tag t-u">incertain</span>'};
+const kg=x=>fmt(Math.max(0,x),0)+" kg/ha";
+const prod=(id,need,key)=>{const d=BASE.find(b=>b.id===id);return d?`${esc(d.n)} : ${kg(need/(d[key]/100))}`:"";};
+
+function advice(d){const A=[];// [classe, html, tag]
+ const L=k=>lvl(k,d[k]);
+ if(ctx!=="pet"){
+  if(L("phe")===0)A.push(["b","pH acide : relever le pH par chaulage avant tout autre correction ; surveiller manganèse et magnésium.","inf"]);
+  if(isN(d.caa)||isN(d.ipc)){const ok=PG.filter(([,c,i])=>(!isN(d.caa)||d.caa<=c)&&(!isN(d.ipc)||d.ipc<=i)).map(p=>p[0]);
+   A.push([ok.length?"o":"b",`Porte-greffes compatibles avec ${isN(d.caa)?"calcaire actif "+fmt(d.caa,1)+" %":""}${isN(d.caa)&&isN(d.ipc)?" et ":""}${isN(d.ipc)?"IPC "+fmt(d.ipc,0):""} : ${ok.length?ok.join(", "):"aucun de la liste de repères"}.`+(ctx==="pre"&&P.pg&&!ok.includes(P.pg)?` <b>${esc(P.pg)} dépasse sa tolérance.</b>`:""),"u"]);}
+  if(L("cn")===2)A.push(["w","C/N élevé : matière organique peu minéralisée. Favoriser des apports à C/N bas et l'aération du sol plutôt qu'un amendement ligneux.","inf"]);
+  if(L("km")===2)A.push(["w","Potassium dominant sur le magnésium : risque de carence magnésienne induite et de dessèchement de la rafle, même si Mg est « satisfaisant ». Prévoir un apport de Mg et suspendre K.","inf"]);
+  if(L("napc")===2)A.push(["b","Sodium élevé sur la CEC : vérifier l'origine (eau, effluents) et la structure.","inf"]);
+  if(L("cu")===2)A.push(["w","Cuivre accumulé : limiter les apports cupriques et éviter d'acidifier le sol (le cuivre devient plus mobile).","inf"]);
+  if(L("b")===0)A.push(["w","Bore faible : correction foliaire avant floraison plutôt qu'au sol, doses faibles.","inf"]);
+  if(L("pjh")!=null&&!isN(d.p)&&(d.cat>5||d.caa>2))A.push(["w","Phosphore dosé en Joret-Hébert sur sol calcaire : résultat peu fiable, demander un Olsen.","p"]);
+  if(ctx==="vig"){
+   const exp={P:P.eP*P.rdt,K:P.eK*P.rdt,Mg:P.eMg*P.rdt},need={};
+   const strat=(lv,e)=>lv===0?[e*2,"redressement (2 × les exportations, 2 à 3 ans)"]:lv===1?[e,"entretien (compenser les exportations ; impasse d'un an possible)"]:lv===2?[0,"impasse"]:[null,"non interprété"];
+   [["P","p","P₂O₅"],["K","kpc","K₂O"],["Mg","mgpc","MgO"]].forEach(([e,k,n])=>{const [x,t]=strat(L(k),exp[e]);need[e]=x;if(x!=null)A.push(["",`${n} : ${t} → <b>${kg(x)}</b>`,"inf"]);});
+   if(L("km")===2){need.K=0;need.Mg=Math.max(need.Mg||0,50);}
+   const pr=[];if(need.K>0&&need.Mg>0)pr.push(prod("kmg",Math.max(need.K/.3*.3,need.Mg/.1*.3),"K")+" (couvre K et Mg)");else{if(need.K>0)pr.push(prod("k2so4",need.K,"K"));if(need.Mg>0)pr.push(prod("kies",need.Mg,"Mg"));}
+   if(need.P>0)pr.push(prod("tsp",need.P,"P")+" (localiser : rétrogradation sur craie)");
+   if(pr.length)A.push(["o","Traduction en produits minéraux (repères du classement) : "+pr.join(" · "),"p"]);
+   if(L("mo")===0){const c=BASE.find(b=>b.id==="cdv"),mos=c.MO*10*mid(c.is)/100;A.push(["w",`Matière organique faible : environ ${fmt(1000/mos,0)} t/ha de compost de déchets verts apportent 1 t de MO stable.`,"inf"]);}
+   A.push(["","L'analyse de sol ne fixe pas la dose d'azote : elle se raisonne sur la vigueur, le rendement et l'enherbement (onglet « Analyser un engrais »).","p"]);
+  }
+  if(ctx==="pre"){
+   const mass=P.prof/100*1e4*P.dens*(1-P.caill/100);// t terre fine / ha
+   if(isN(d.kpc)){const x=(P.tK-d.kpc)/100*d.cec*.471*mass;A.push([x>0?"":"o",x>0?`Fumure de fond K₂O pour atteindre ${fmt(P.tK,1)} % de la CEC : <b>${kg(x)}</b>`+(x>400?" — au-delà de 400 kg K₂O/ha, fractionner sur plusieurs années.":""):"Potassium déjà au-dessus de la cible : pas de fumure de fond K.","inf"]);}
+   if(isN(d.mgpc)){const x=(P.tMg-d.mgpc)/100*d.cec*.2015*mass;A.push([x>0?"":"o",x>0?`Fumure de fond MgO pour atteindre ${fmt(P.tMg,1)} % de la CEC : <b>${kg(x)}</b>`+(x>300?" — au-delà de 300 kg MgO/ha, fractionner.":""):"Magnésium déjà au-dessus de la cible : pas de fumure de fond Mg.","inf"]);}
+   if(isN(d.kpc)||isN(d.mgpc))A.push(["",`Calcul sur ${fmt(mass,0)} t/ha de terre fine (${P.prof} cm, densité ${fmt(P.dens,2)}, ${P.caill} % de cailloux). Une part du K apporté est fixée par les argiles : la cible ne sera pas atteinte à 100 %.`,"u"]);
+   if(L("p")===0)A.push(["w","Phosphore faible : fumure de fond de l'ordre de 100 à 150 kg P₂O₅/ha, incorporée.","u"]);
+   if(L("mo")===0)A.push(["w","Matière organique faible : amendement organique stable avant plantation (compost mûr, 20 à 40 t/ha).","u"]);
+  }
+ }else{
+  const S=k=>lvl(k,d[k]);
+  if(S("pkmg")===2)A.push(["w","Rapport K/Mg élevé : magnésium insuffisant face au potassium. Risque de dessèchement de la rafle ; pulvérisations de sulfate de magnésium et arrêt des apports K.","inf"]);
+  if(S("pk")===0)A.push(["w","Potassium faible dans le pétiole"+(lvl("kpc",d.kpc)===2?" alors que le sol est bien pourvu : blocage (sécheresse, excès de Mg ou de calcaire), pas un manque de sol.":"."),"inf"]);
+  if(S("pmg")===0)A.push(["w","Magnésium faible dans le pétiole"+(lvl("mgpc",d.mgpc)>=1?" malgré un sol pourvu : carence induite, probablement par le potassium.":"."),"inf"]);
+  if(S("pk")===2&&lvl("kpc",d.kpc)>=1)A.push(["w","Potassium élevé dans le pétiole et le sol : suspendre les apports K (pH des moûts).","inf"]);
+  if(S("pn")===0)A.push(["w","Azote faible : à confirmer par la vigueur et l'indice chlorophyllien avant tout apport.","inf"]);
+  if(S("pb")===0)A.push(["w","Bore faible : correction foliaire avant floraison.","inf"]);
+  if(isN(d.pcu))A.push(["","Le cuivre du pétiole est faussé par les traitements : ne pas l'interpréter.","p"]);
+  if(!ROWS_SOIL.some(k=>isN(d[k])))A.push(["","Saisis aussi l'analyse de sol (contextes « Vigne en place » ou « Pré-plantation » : les valeurs sont conservées) pour croiser sol et pétiole.","p"]);
+ }
+ return A;}
+
+function renderOut(){
+ const d=derive(vals),keys=ctx==="pet"?ROWS_PET:ROWS_SOIL,rows=rowsHtml(d,keys);
+ if(!rows){$("solOut").innerHTML=`<h2>Interprétation</h2><p class="note">Le bouton « Exemple » charge une analyse fictive de sol crayeux.</p>`;lastTxt="";return;}
+ const A=advice(d);
+ const head=[meta.client,meta.parcelle,meta.date,meta.labo].filter(Boolean).map(esc).join(" · ");
+ $("solOut").innerHTML=`<h2>Interprétation${ctx==="pet"?" pétiolaire · "+(stade==="v"?"véraison":"floraison"):ctx==="pre"?" · pré-plantation":" · vigne en place"}</h2>${head?`<div class="note">${head}</div>`:""}
+  <div class="tbl"><table class="stack" style="min-width:0"><thead><tr><th class="nosort">Critère</th><th class="nosort" style="text-align:right">Valeur</th><th class="nosort">Grille VITI Sens</th><th class="nosort">Labo</th><th class="nosort">Seuil</th></tr></thead><tbody>${rows}</tbody></table></div>
+  ${labNote?`<div class="verdict" style="border-color:var(--humus);background:var(--humus-soft)"><div class="eyebrow" style="color:var(--humus)">Conseil du laboratoire</div><p>${esc(labNote)}</p></div>`:""}
+  <h2>Diagnostic et conseil</h2><ul class="flags">${A.map(([c,t,g])=>`<li class="${c}">${t} ${T[g]||""}</li>`).join("")}</ul>
+  <div class="btns"><button class="btn" id="sCopy">Copier la synthèse</button><button class="btn primary" id="sPrint">Imprimer / PDF client</button></div>
+  <p class="note" style="margin:0"><span class="tag t-p">calculé</span> conséquence directe des valeurs · <span class="tag t-inf">déduit</span> raisonnement agronomique sur la grille · <span class="tag t-u">incertain</span> repère à valider. Seuils : grille modifiable en bas de page ; la colonne Labo reprend l'appréciation du bulletin.</p>`;
+ const strip=h=>h.replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"');
+ lastTxt=[head&&strip(head),...keys.filter(k=>isN(d[k])).map(k=>{const g=GRID[gk(k)];return `${g.l} : ${fmt(d[k],2)} ${g.u} — ${g.L[lvl(k,d[k])]}`+(lab[LABKEY[k]===undefined?k:LABKEY[k]]?` (labo : ${lab[LABKEY[k]===undefined?k:LABKEY[k]]})`:"");}),"",...A.map(a=>"• "+strip(a[1]))].filter(x=>x!==undefined&&x!=="").join("\n");
+ $("sCopy").onclick=async()=>{try{await navigator.clipboard.writeText(lastTxt);st("Synthèse copiée.");}catch(e){st("Copie refusée par le navigateur.",1);}};
+ $("sPrint").onclick=()=>{document.body.classList.add("psol");window.print();};
+}
+
+// ---- import PDF / photo : lecture locale (texte PDF ou OCR), sans envoi de données
+// ---- lecture d'un bulletin : texte -> valeurs (heuristique, tous labos)
+const norm=t=>t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’']/g," ").replace(/[ \t]+/g," ");
+const APPR=[["tres faible","Très faible"],["un peu faible","Un peu faible"],["faible","Faible"],["satisfaisant","Satisfaisant"],["optimum","Optimum"],["correct","Correct"],["normal","Normal"],["moyen","Moyen"],["tres eleve","Très élevé"],["excessif","Excessif"],["eleve","Élevé"],["fort","Fort"],["bas","Bas"],["haut","Haut"]];
+// [clé, motif du libellé, type d'unité] — l'ordre compte : premier motif qui correspond
+const SOIL_RX=[
+ ["phk",/\bph\s*(\(?\s*)?kcl/,""],["phe",/\bph\s*(\(?\s*)?(eau|h2o)|\bph\b(?!\s*kcl)/,""],
+ ["caa",/calcaire actif|caco3 actif/,"pct"],["cat",/calcaire total|caco3 total|carbonates? totaux|calcaire\b/,"pct"],
+ ["ipc",/\bipc\b|pouvoir chlorosant/,""],["fe",/\bfer\b.*(oxalate|extractible|tamm)|fe\s*(oxalate|ox)/,"fe"],
+ ["cn",/\bc\s*\/\s*n\b|rapport c.?n/,""],["nt",/azote total|\bn total|azote kjeldahl/,"nt"],
+ ["corg",/carbone organique|\bc org/,"corg"],["mo",/matiere organique|matieres organiques|\bm\.?o\.?(?=\s|$)/,"mo"],
+ ["cec",/\bcec\b|capacite d.?echange/,"cec"],
+ ["p",/olsen/,"ox"],["pjh",/joret|hebert/,"ox"],["dyer",/dyer/,"ox"],
+ ["k",/\bk2o\b|potasse|potassium/,"ox"],["mg",/\bmgo\b|magnesie|magnesium/,"ox"],["na",/\bna2o\b|sodium/,"ox"],["ca",/\bcao\b|calcium\b/,"ox"],
+ ["arg",/argiles?\b/,"gran"],["lim",/limons?\b/,"gran"],["sab",/sables?\b/,"gran"],
+ ["b",/\bbore\b/,"ol"],["cu",/cuivre/,"ol"],["zn",/\bzinc\b/,"ol"],["mn",/manganese/,"ol"]
+];
+const PET_RX=[["pn",/azote|\bn\b/,"pet"],["pp",/phosphore/,"pet"],["pk",/potassium/,"pet"],["pca",/calcium/,"pet"],["pmg",/magnesium/,"pet"],["pb",/\bbore\b/,"peto"],["pzn",/\bzinc\b/,"peto"],["pmn",/manganese/,"peto"],["pfe",/\bfer\b/,"peto"],["pcu",/cuivre/,"peto"]];
+const OXF={k:471,mg:201.5,ca:280,na:310};
+function firstNum(rest){
+ const r=rest.replace(/\([^)]*\)/g," ")                                        // parenthèses (unités, granulométrie)
+  .replace(/\b(nf|iso|en)\b[\s a-z]*?\d{2,5}(-\d+)?(:\d{4})?/g," ")           // références de méthode
+  .replace(/\b[a-z]+\d[a-z\d]*\b/g," ")                               // k2o, p2o5, caco3, h2o
+  .replace(/\d{1,2}\/\d{1,2}\/\d{2,4}/g," ")                              // dates
+  .replace(/\(\s*\d+\s*-\s*\d+\s*(cm)?\s*\)/g," ");                       // profondeurs
+ const m=r.match(/[<>]?\s*-?\d+(?:[.,]\d+)?/);if(!m)return null;
+ const v=parseFloat(m[0].replace(/[<>\s]/g,"").replace(",","."));
+ return Number.isFinite(v)?{v,lt:/</.test(m[0])}:null;}
+function parseBulletin(raw){
+ const lines=norm(raw).split(/\n+/).map(s=>s.trim()).filter(Boolean);
+ const pet=/petiol|feuilles?\b|limbe|analyse vegetale|diagnostic foliaire/.test(lines.join(" "));
+ const RX=pet?PET_RX:SOIL_RX, out={}, appr={}, log=[];
+ const add=(k,v)=>{if(k==="lim"||k==="sab")out[k]=(out[k]||0)+v;else if(!(k in out))out[k]=v;};
+ for(const ln of lines){
+  for(const [k,rx,ty] of RX){
+   const m=ln.match(rx);if(!m)continue;
+   if(k==="ca"&&/calcaire/.test(ln))continue;
+   if(/\/\s*(cec|t)\b|\b(k|mgo?|ca|na|h|k2o)\s*\/\s*(?!kg)|saturation|rapport/.test(ln)&&k!=="cn")continue;
+   if((k==="lim"||k==="sab")&&/argil|limono|sablo/.test(ln.slice(0,m.index+1))&&!/^\s*(limons?|sables?)/.test(ln.slice(m.index)))continue;
+   const n=firstNum(ln.slice(m.index+m[0].length));if(!n)continue;
+   let v=n.v;const u=ln.slice(m.index);
+   if(ty==="ox"){if(/meq|cmol|me\/100/.test(u)&&OXF[k])v*=OXF[k];else if(/\bg\s*\/\s*kg/.test(u)&&!/mg\s*\/\s*kg/.test(u))v*=1000;else if(/(^|[^m])%/.test(u)&&v<5)v*=10000;}
+   if(ty==="mo"&&/g\s*\/\s*kg/.test(u)&&!/mg/.test(u))v/=10;
+   if(ty==="pct"&&/g\s*\/\s*kg/.test(u)&&!/mg/.test(u))v/=10;
+   if(ty==="gran"&&/g\s*\/\s*kg/.test(u))v/=10;
+   if(ty==="cec"&&/mmol/.test(u))v/=10;
+   if(ty==="pet"&&/g\s*\/\s*kg/.test(u)&&!/mg/.test(u))v/=10;
+   if(ty==="nt"&&/(^|[^m])%/.test(u))v*=10;
+   if(k==="phe"||k==="phk"){if(v<3||v>10.5)continue;}
+   if(n.lt)log.push(k+" < "+n.v);
+   add(k,v);
+   const a=APPR.find(([w])=>new RegExp("\\b"+w+"\\b").test(u));if(a&&!appr[k])appr[k]=a[1];
+   break; // une ligne = un critère
+  }
+ }
+ if(!("mo" in out)&&out.corg)out.mo=out.corg*1.72/10;
+ if(out.dyer&&!("p" in out))log.push("phosphore en Dyer non interprété");
+ delete out.corg;delete out.dyer;
+ for(const k of ["arg","lim","sab"])if(out[k]>100)delete out[k];
+ return {type:pet?"petiole":"sol",stade:/floraison/.test(lines.join(" "))?"f":"v",vals:out,appr,log};}
+const CDN={pdf:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/",tess:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"};
+const addScript=src=>new Promise((res,rej)=>{if([...document.scripts].some(s=>s.src===src&&s.dataset.ok))return res();const s=document.createElement("script");s.src=src;s.onload=()=>{s.dataset.ok=1;res();};s.onerror=()=>{s.remove();rej(new Error("module de lecture non chargé : connexion requise la première fois"));};document.head.appendChild(s);});
+let pdfLib=null,tw=null,IMP=new Set();
+async function getPdf(){if(pdfLib)return pdfLib;await addScript(CDN.pdf+"pdf.min.js");await addScript(CDN.pdf+"pdf.worker.min.js");pdfLib=window.pdfjsLib;pdfLib.GlobalWorkerOptions.workerSrc=CDN.pdf+"pdf.worker.min.js";return pdfLib;}
+async function pdfRead(buf){const L=await getPdf();const doc=await L.getDocument({data:buf}).promise;let txt="";const pages=[];
+ for(let i=1;i<=Math.min(doc.numPages,6);i++){const pg=await doc.getPage(i);pages.push(pg);const tc=await pg.getTextContent();const rows=[];
+  tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const x=it.transform[4],y=it.transform[5];let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r){r={y,it:[]};rows.push(r);}r.it.push([x,it.str]);});
+  rows.sort((a,b)=>b.y-a.y).forEach(r=>{txt+=r.it.sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join(" ")+"\n";});}
+ return {txt,pages};}
+async function pageCanvas(pg){const w=pg.getViewport({scale:1}).width;const vp=pg.getViewport({scale:Math.min(3,2400/w)});const c=document.createElement("canvas");c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;return c;}
+async function photoCanvas(file){const bm=await createImageBitmap(file);const s=Math.min(1.6,2400/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);const x=c.getContext("2d");x.filter="grayscale(1) contrast(1.4)";x.drawImage(bm,0,0,c.width,c.height);return c;}
+async function ocr(canvases){await addScript(CDN.tess);
+ if(!tw)tw=await Tesseract.createWorker("fra",1,{logger:m=>{if(m.status==="recognizing text")st(`Lecture des caractères… ${Math.round((m.progress||0)*100)} %`);else if(/load|init/.test(m.status||""))st("Préparation de la lecture (téléchargement du français la première fois)…");}});
+ let t="";for(const c of canvases){const {data}=await tw.recognize(c);t+=data.text+"\n";}return t;}
+$("solFile").onchange=async e=>{
+ const files=[...e.target.files];e.target.value="";if(!files.length)return;
+ const btn=$("solFileL");btn.classList.add("busy");
+ try{let txt="",how=[];
+  for(const f of files){
+   if(f.type==="application/pdf"||/\.pdf$/i.test(f.name)){st("Lecture du PDF…");const r=await pdfRead(new Uint8Array(await f.arrayBuffer()));
+    if(r.txt.replace(/\s/g,"").length>80){txt+=r.txt;how.push("texte du PDF");}
+    else{const cs=[];for(const pg of r.pages)cs.push(await pageCanvas(pg));txt+=await ocr(cs);how.push("PDF scanné, OCR");}}
+   else{txt+=await ocr([await photoCanvas(f)]);how.push("photo, OCR");}
+  }
+  const res=parseBulletin(txt);const n=Object.keys(res.vals).length;
+  $("solRawT").textContent=txt.trim()||"(aucun texte reconnu)";$("solRaw").hidden=false;
+  if(!n){st("Aucune valeur reconnue ("+how.join(", ")+"). Ouvre « Texte lu » pour voir ce que l'appli a lu, puis saisis à la main.",1);return;}
+  const keys=(res.type==="petiole"?S_PET:S_SOIL).flatMap(([,f])=>f).map(f=>f[0]);
+  keys.forEach(k=>{delete vals[k];delete lab[k];});
+  Object.assign(vals,res.vals);Object.assign(lab,res.appr);IMP=new Set(Object.keys(res.vals));
+  if(res.type==="petiole"){ctx="pet";stade=res.stade;}else if(ctx==="pet")ctx="vig";
+  setCtx(ctx);
+  st(`${n} valeurs reconnues sur ${keys.length} (${[...new Set(how)].join(", ")}). Les champs importés sont surlignés : compare-les au bulletin, la lecture automatique peut se tromper de colonne ou d'unité.`+(res.log.length?" Remarques : "+res.log.join(" ; ")+".":""));
+ }catch(err){st("Lecture impossible : "+(err.message||err),1);}
+ finally{btn.classList.remove("busy");}
+};
+
+// ---- contexte, exemple, enregistrement
+function setCtx(c){ctx=c;document.querySelectorAll("#solCtx button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===c));renderForm();renderOut();renderGrid();}
+document.querySelectorAll("#solCtx button").forEach(b=>b.onclick=()=>setCtx(b.dataset.c));
+$("solDemo").onclick=()=>{vals={arg:24,lim:46,sab:30,phe:8.1,phk:7.6,cat:38,caa:14,fe:55,mo:2.6,nt:1.5,cn:10.1,cec:15.5,k:330,mg:140,ca:6800,na:40,p:42,b:.45,cu:62,zn:4.1,mn:9,pn:.72,pp:.18,pk:2.1,pca:2.4,pmg:.22,pb:31,pzn:38,pmn:55,pfe:62};
+ lab={};labNote="";meta={client:"Exemple fictif",parcelle:"Craie, Montagne de Reims",date:"",labo:""};st("Analyse fictive chargée.");renderForm();renderOut();};
+$("solClear").onclick=()=>{IMP.clear();$("solRaw").hidden=true;vals={};lab={};labNote="";meta={client:"",parcelle:"",date:"",labo:""};st("");renderForm();renderOut();};
+$("solSave").onclick=async()=>{
+ if(!Object.keys(vals).length){st("Rien à enregistrer.",1);return;}
+ const id=slug((meta.client||"analyse")+" "+(meta.parcelle||"")+" "+(meta.date||new Date().toLocaleDateString("fr-FR")));
+ const rec={id,ctx,stade,vals,lab,labNote,meta,P,updated:new Date().toISOString()};
+ SAVED=[rec,...SAVED.filter(x=>x.id!==id)];
+ if(LS.set("vs_sol_analyses",SAVED))st("Analyse enregistrée sur cet appareil.");else st("Stockage local indisponible : analyse non enregistrée.",1);renderSaved();
+};
+let SAVED=LS.get("vs_sol_analyses",[]);
+$("solLoad").onchange=e=>{const a=SAVED.find(x=>x.id===e.target.value);e.target.value="";if(!a)return;
+ vals={...a.vals};lab={...(a.lab||{})};labNote=a.labNote||"";meta={...meta,...(a.meta||{})};P={...P,...(a.P||{})};stade=a.stade||"v";setCtx(a.ctx||"vig");st("Analyse chargée.");};
+function renderSaved(){$("solLoad").innerHTML=`<option value="">Ouvrir une analyse enregistrée…</option>`+SAVED.map(a=>`<option value="${esc(a.id)}">${esc([a.meta?.client,a.meta?.parcelle,a.meta?.date].filter(Boolean).join(" · ")||a.id)}</option>`).join("");$("solLoad").hidden=!SAVED.length;$("solDel").hidden=!SAVED.length;}
+$("solDel").onclick=()=>{const b=$("solDel");if(!b.dataset.armed){b.dataset.armed=1;b.textContent="Confirmer : tout effacer";setTimeout(()=>{delete b.dataset.armed;b.textContent="Effacer les analyses";},4000);return;}SAVED=[];LS.set("vs_sol_analyses",SAVED);renderSaved();st("Analyses effacées de cet appareil.");};
+
+// ---- grille de seuils
+function renderGrid(){
+ const keys=ctx==="pet"?ROWS_PET.map(k=>stade+"."+k):ROWS_SOIL;
+ $("gridBody").innerHTML=keys.map(k=>{const g=GRID[k];return `<tr><td>${esc(g.l)}<div class="extra">${esc(g.u)}</div></td>
+  <td><input type="number" step="any" data-g="${k}" data-f="lo" value="${g.lo<0?"":g.lo}" aria-label="Seuil bas"></td><td><input type="number" step="any" data-g="${k}" data-f="hi" value="${g.hi}" aria-label="Seuil haut"></td>
+  <td><select data-g="${k}" data-f="c">${Object.entries(TAGS).map(([c,[l]])=>`<option value="${c}" ${c===g.c?"selected":""}>${l}</option>`).join("")}</select></td></tr>`;}).join("");
+ $("gridBody").querySelectorAll("[data-g]").forEach(i=>i.onchange=()=>{const g=GRID[i.dataset.g];if(i.dataset.f==="c")g.c=i.value;else{const x=parseFloat(i.value);if(Number.isFinite(x))g[i.dataset.f]=x;}renderOut();});
+}
+$("gridSave").onclick=()=>{const diff={};Object.keys(GRID).forEach(k=>{const a=GRID[k],b=GRID0[k];if(a.lo!==b.lo||a.hi!==b.hi||a.c!==b.c)diff[k]={lo:a.lo,hi:a.hi,c:a.c};});
+ $("gridSt").textContent=LS.set("vs_sol_grille",diff)?"Grille enregistrée sur cet appareil.":"Stockage local indisponible : seuils gardés pour cette session.";};
+$("gridReset").onclick=()=>{GRID=clone(GRID0);renderGrid();renderOut();$("gridSt").textContent="Valeurs par défaut rétablies (pense à enregistrer).";};
+
+{const diff=LS.get("vs_sol_grille",{});Object.entries(diff).forEach(([k,o])=>{if(GRID[k])Object.assign(GRID[k],o);});}
+setCtx("vig");renderSaved();
+window.addEventListener("afterprint",()=>document.body.classList.remove("psol"));
+}
 </script>
 
 </body>
